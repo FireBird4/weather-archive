@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      DIR: ${{ runner.temp }}/archive
+      DIR: ${{ github.workspace }}/../archive  # runner context is not allowed in job env
       RCLONE_BASE: ${{ vars.RCLONE_REMOTE }}
       REMOTE: ${{ vars.RCLONE_REMOTE }}/extra
       ARCHIVE_CONTACT_URL: ${{ github.server_url }}/${{ github.repository }}

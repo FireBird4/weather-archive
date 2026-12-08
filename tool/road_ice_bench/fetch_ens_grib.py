@@ -9,7 +9,7 @@ servers (no Open-Meteo). Every run is archived, one output file per run. See ens
 
 Sources:
   icon_d2_eps  https://opendata.dwd.de/weather/nwp/v1/m/icon-d2-eps/p/<VAR>/r/<run>/e/<mm>/s/PT<hhh>H<mm>M.grib2
-               8 runs/day (every 3 h), members 01..20, 0..48 h, hourly steps only (the 15-min files are skipped).
+               8 runs/day (every 3 h), members 01..20, 0..48 h, 15-min steps for some variables.
                Native ICON icosahedral grid (CLAT/CLON, same uuidOfHGrid as the data).
   icon_eu_eps  same layout with icon-eu-eps: 4 runs/day (00/06/12/18), members 01..40, 0..120 h.
   cmc_geps     https://dd.weather.gc.ca/<YYYYMMDD>/WXO-DD/ensemble/geps/grib2/raw/<hh>/<hhh>/
@@ -213,9 +213,7 @@ def plan_icon(run, want_vars):
             steps = []
             for n in names or []:
                 m = STEP_RE.match(n)
-                # full hours only: the HH:00 files cover the whole hour (VMAX_10M stepRange "1-2", type max;
-                # TOT_PREC accumulated since init), so the 15-min files (~60 % of the D2 download) add nothing hourly
-                if m and m.group(2) == "00" and int(m.group(1)) * 60 <= cfg["max_min"]:
+                if m and int(m.group(1)) * 60 + int(m.group(2)) <= cfg["max_min"]:
                     steps.append((int(m.group(1)) * 60 + int(m.group(2)), n))
             if steps:
                 names_by_var[v] = sorted(steps)
