@@ -33,6 +33,12 @@ Append-only design: each new run first becomes ONE immutable file DIR/state/mosm
 json line per station, sorted by id). A day is assembled into the 105 day files (and its partial files deleted) once it is
 closed (06:00 UTC of the next day passed) and no run of it is still online without a partial file (or it is >= 4 days old);
 existing day files are never rewritten. A run whose day file exists is never fetched again.
+
+RAW (default on, --no-raw turns it off): every hourly kmz is also kept UNCHANGED (byte copy, same bytes that are parsed)
+at DIR/data/mosmix_s_raw/YYYY/MM/DD/MOSMIX_S_<YYYYMMDDHH>_240.kmz (day = run date UTC, ~36 MB each, all ~5400 stations).
+The raw files are registered in the written-index like the point files, so a fresh runner (only state/ and meta/
+restored) never downloads a run again. Read: zipfile -> the single .kml inside (see extra_archive.md).
+--max-files N is a test flag (at most N runs downloaded per invocation).
 """
 import argparse
 import datetime as dt
@@ -396,8 +402,21 @@ def run_s(a, stations):
         d = "%s-%s-%s" % (key[:4], key[4:6], key[6:8])
         return any(stored(out, os.path.join(out, "mosmix_s_archive", sid, d + ".json.gz")) for sid in wanted)
 
-    todo = [k for k in sorted(runs) if k not in have and not day_done(k)]
-    log("  to fetch: %d" % len(todo))
+    raw = not a.no_raw
+
+    def raw_path(key):
+        return os.path.join(out, "data", "mosmix_s_raw", key[:4], key[4:6], key[6:8], "MOSMIX_S_%s_240.kmz" % key)
+
+    def need_raw(key):
+        return raw and not stored(out, raw_path(key))
+
+    # a run needs its partial file (parsed from the kmz) unless its day is already assembled; it needs its raw kmz
+    # while it is online and not stored. A run whose partial exists is never parsed again.
+    need_partial = {k for k in runs if k not in have and not day_done(k)}
+    todo = sorted(k for k in runs if k in need_partial or need_raw(k))
+    if a.max_files:
+        todo = todo[:a.max_files]
+    log("  to fetch: %d (raw %s)" % (len(todo), "on" if raw else "off"))
     ok = fail = 0
     tmpdir = tempfile.mkdtemp(prefix="mosmix_s_")
     try:
@@ -409,12 +428,17 @@ def run_s(a, stations):
             try:
                 if not s_download(S_LIST_URL + runs[key], tmp):
                     continue
-                issue, times, st = parse_kmz_stream(tmp, wanted)
-                s_store_run(out, key, issue, times, st)
-                have.add(key)
+                if raw:  # the downloaded bytes are kept unchanged (same file as parsed below)
+                    archive_index.store_raw(out, IDX[0], "mosmix_s_raw", key[:8], "MOSMIX_S_%s_240.kmz" % key, tmp)
+                if key in need_partial:
+                    issue, times, st = parse_kmz_stream(tmp, wanted)
+                    s_store_run(out, key, issue, times, st)
+                    have.add(key)
+                    log("  run %s: %d/%d stations, %d steps, %d elements" % (
+                        key, len(st), len(wanted), len(times), len(next(iter(st.values()))) if st else 0))
+                else:
+                    log("  run %s: raw only" % key)
                 ok += 1
-                log("  run %s: %d/%d stations, %d steps, %d elements" % (
-                    key, len(st), len(wanted), len(times), len(next(iter(st.values()))) if st else 0))
             except Exception as e:
                 fail += 1
                 log("  run %s failed: %r" % (key, e))
@@ -432,7 +456,7 @@ def run_s(a, stations):
         day = dt.datetime.strptime(ds, "%Y%m%d").date()
         if day >= closed_before:
             continue
-        pending = [k for k in runs if k[:8] == ds and k not in have]
+        pending = [k for k in runs if k[:8] == ds and (k not in have or need_raw(k))]
         if pending and day > now.date() - dt.timedelta(days=S_GIVE_UP_DAYS):
             continue
         n = s_assemble_day(out, day.isoformat(), sorted(keys), stations)
@@ -462,6 +486,8 @@ def main():
     ap.add_argument("--max-minutes", type=float, default=20)
     ap.add_argument("--product", choices=("L", "S"), default="L", help="MOSMIX_L (default, 4 runs/day) or MOSMIX_S (hourly)")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--no-raw", action="store_true", help="--product S: do not keep the hourly kmz files (data/mosmix_s_raw/)")
+    ap.add_argument("--max-files", type=int, default=0, help="test flag: at most N new runs downloaded per invocation")
     a = ap.parse_args()
     if a.build_map:
         build_map(a.stations_file)

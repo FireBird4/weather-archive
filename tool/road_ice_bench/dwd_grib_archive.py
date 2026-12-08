@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
 """Archive POINT values (not grids) of three short-lived DWD gridded products at the benchmark stations.
 
-    py dwd_grib_archive.py --product warnmos|health|rv --out-dir DIR [--max-minutes N] [--force]
+    py dwd_grib_archive.py --product warnmos|health|rv --out-dir DIR [--max-minutes N] [--force] [--crop]
+
+RAW: every source file is also kept UNCHANGED (byte copy of the download, one download per file per run, the same bytes
+are decoded for the points) at DIR/data/<product>_raw/YYYY/MM/DD/<original file name>, registered in the written-index
+(state/written_dwd_grib_<product>.txt), so a fresh runner never downloads a file again:
+  warnmos_raw : WarnMOS*.grb2.bz2 (~15.5 MB each)          health_raw : every climate_environment/health/forecasts/*.bin
+                                                             (+ heat/ and pollen/ files that fetch_dwd_extras.py does not keep)
+  rv_raw      : composite_rv_*.tar (~4.4 MB each, full Germany)
 
   warnmos : WarnMOS<YYYYMMDDHH>00.grb2.bz2 (hourly, kept ~48 h)  https://opendata.dwd.de/weather/local_forecasts/warnmos/
   health  : climate_environment/health/forecasts/*.bin  (GRIB2: UV index ICON-global/ICON-EU, gefuehlte Temperatur, sul)
@@ -13,7 +20,7 @@ Output (DIR is the data repo checkout, same conventions as dwd_road_stations.py;
   DIR/data/warnmos/YYYY/MM/DD/warnmos_<yyyymmddhh>.jsonl.gz                 one file per issue, one row per station
   DIR/data/health_<product>/YYYY/MM/DD/health_<product>_<yyyymmdd_issue>.jsonl.gz   one file per product issue
   DIR/data/rv_points/YYYY/MM/DD/rv_points_<first issue yyyymmddThhmm>.jsonl.gz     rows per (issue, station), <=72 issues/file
-  DIR/data/rv_crop/YYYY/MM/DD/rv_crop_<first issue yyyymmddThhmm>.npz              200x200 km crop uint16 per (issue, lead)
+  DIR/data/rv_crop/YYYY/MM/DD/rv_crop_<first issue yyyymmddThhmm>.npz              200x200 km crop uint16 per (issue, lead), ONLY with --crop (default off)
   DIR/meta/dwd_grib_grids.json     grid hash -> {product, grid keys, station -> [index, lat, lon, km]} (grid point actually used)
   DIR/meta/dwd_grib_params.json    product -> param key -> GRIB metadata (name, units, shortName, paramId, threshold ...)
   DIR/state/dwd_grib_<product>_files.txt   remote name -> signature seen;  DIR/state/grid_<hash>.json  cached nearest indices
@@ -317,68 +324,83 @@ def collect_warnmos(a, out, points, deadline):
     return _collect_grib(a, out, points, deadline, "warnmos", remote, WARNMOS_URL,
                          issue_of=lambda n: re.search(r"WarnMOS(\d{10})", n).group(1),
                          nodata=lambda v: v < -8.5 or v >= 9998, bz=True,
-                         path_of=lambda issue, n: os.path.join(day_dir(out, "warnmos", issue[:8]), f"warnmos_{issue}.jsonl.gz"))
+                         path_of=lambda issue, n: os.path.join(day_dir(out, "warnmos", issue[:8]), f"warnmos_{issue}.jsonl.gz"),
+                         raw_product="warnmos_raw", raw_day=lambda n: re.search(r"WarnMOS(\d{8})", n).group(1))
+
+
+def _mtime_day(sig):
+    """'dd-Mon-yyyy hh:mm|size' (nginx listing) -> 'YYYYMMDD'; used when the file name has no issue stamp."""
+    return dt.datetime.strptime(sig.split("|")[0].split()[0], "%d-%b-%Y").strftime("%Y%m%d")
 
 
 def collect_health(a, out, points, deadline):
-    remote = list_dir(HEALTH_URL, r"(Z__C_EDZW_[^\"]+?\.bin)")
-    # product tag from "...grb02,<model>_<param>_<area>__..." -> e.g. icreu_uvi_icreu
-    todo_all = {}
-    for n, sig in remote.items():
+    """Every .bin in forecasts/ is kept RAW (incl. gmi_uvi_global, which is not decoded: no lat/lon without the ICON grid
+    file). The ICON-EU decodable ones are also turned into point values. heat/ and pollen/ files that fetch_dwd_extras.py
+    does not keep (it keeps the json/csv/xml there) are kept RAW too. Keys in state: file name, or 'heat/<name>'."""
+    remote = {}  # key -> (url dir, file name, listing signature, day YYYYMMDD, product or None)
+    for n, sig in list_dir(HEALTH_URL, r"(Z__C_EDZW_[^\"]+?\.bin)").items():
         m = re.search(r"grb02,([a-z]+_[a-z]+_[a-z]+)__\d+_\d+_(\d{10})_HPC\.bin", n)
-        if m:
-            todo_all[n] = (m.group(1), m.group(2))
-    rc = 0
+        if m:  # issue stamp yymmddhh -> day
+            remote[n] = (HEALTH_URL, n, sig, "20" + m.group(2)[:6], m.group(1))
+        else:
+            remote[n] = (HEALTH_URL, n, sig, _mtime_day(sig), None)
+    for sub, skip in (("heat/", r"hwtrend_.*\.json"), ("pollen/", r".*\.(json|csv|xml)")):
+        for n, sig in list_dir(HEALTH_URL + sub, r"([^\"/]+)").items():
+            if re.fullmatch(skip, n, re.I):  # stored by fetch_dwd_extras.py
+                continue
+            remote[sub + n] = (HEALTH_URL + sub, n, sig, _mtime_day(sig), None)
     state_path = os.path.join(out, "state", "dwd_grib_health_files.txt")
     state = {} if a.force else rs.load_state(state_path)
     cache = GridCache(out, "health", points)
-    todo = [n for n in sorted(todo_all) if state.get(n, ("",))[0] != remote[n]]
-    print(f"health: remote {len(todo_all)} files, new {len(todo)}")
+    todo = [k for k in sorted(remote) if state.get(k, ("",))[0] != remote[k][2]]
+    if a.max_files:
+        todo = todo[:a.max_files]
+    print(f"health: remote {len(remote)} files, new {len(todo)}")
     done = {}
     failed = 0
-    for n in todo:
+    for k in todo:
         if time.time() > deadline:
             print("health: time budget reached, stopping")
             break
-        prod, stamp = todo_all[n]
-        if prod.startswith("gmi_"):  # ICON-global icosahedral grid: eccodes cannot give lat/lon without the ICON grid file
-            done[n] = remote[n]
-            continue
+        base, n, sig, day, prod = remote[k]
         tmp = tempfile.mkdtemp(prefix="dwdgrib_")
         try:
             p = os.path.join(tmp, "f.bin")
-            size = download(HEALTH_URL + urllib.request.quote(n), p)
+            size = download(base + urllib.request.quote(n), p)
+            archive_index.store_raw(out, IDX[0], "health_raw", day, n, p)
             with open(p, "rb") as f:
-                if f.read(4) != b"GRIB":
-                    print(f"health: {n} is not GRIB, skipped", file=sys.stderr)
-                    done[n] = remote[n]
-                    continue
+                is_grib = f.read(4) == b"GRIB"
+            if prod is None or prod.startswith("gmi_") or not is_grib:
+                print(f"health: raw {k[:70]} {size >> 10} KiB (no point extraction)")
+                done[k] = sig
+                continue
             # health nodata: GRIB bitmap / missing values and the -1 used for undefined cells
             issue, rows, pmeta = decode_grib(p, "health_" + prod, points, cache, nodata=lambda v: v < -0.5 or v >= 9998)
-            day = "20" + stamp[:6] if len(stamp) == 10 else stamp[:8]  # 'YYMMDD0000' -> 20YYMMDD
             path = os.path.join(day_dir(out, "health_" + prod, day), f"health_{prod}_{day}.jsonl.gz")
             ts = re.search(r"EDZW_(\d+)_", n).group(1)  # EDZW file creation stamp (issue time of this field)
-            sz = write_gz_jsonl(path, ({"id": k, "issue": issue, "file_ts": ts, "v": v} for k, v in sorted(rows.items())))
+            sz = write_gz_jsonl(path, ({"id": k2, "issue": issue, "file_ts": ts, "v": v} for k2, v in sorted(rows.items())))
             merge_params(out, "health_" + prod, pmeta)
             print(f"health: {n[:60]} {size >> 10} KiB -> {sz} B, {len(rows)} stations, {len(pmeta)} params")
-            done[n] = remote[n]
+            done[k] = sig
         except Exception as e:  # noqa: BLE001
             failed += 1
-            print("health failed", n, repr(e), file=sys.stderr)
+            print("health failed", k, repr(e), file=sys.stderr)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
     now = int(time.time())
-    for n, sig in done.items():
-        state[n] = (sig, now)
-    rs.save_state(state_path, {n: v for n, v in state.items() if n in remote})
+    for k, sig in done.items():
+        state[k] = (sig, now)
+    rs.save_state(state_path, {k: v for k, v in state.items() if k in remote})
     print(f"done: +{len(done)} files, {failed} failures")
-    return 1 if failed else rc
+    return 1 if failed else 0
 
 
-def _collect_grib(a, out, points, deadline, product, remote, base_url, issue_of, nodata, bz, path_of):
+def _collect_grib(a, out, points, deadline, product, remote, base_url, issue_of, nodata, bz, path_of, raw_product, raw_day):
     state_path = os.path.join(out, "state", f"dwd_grib_{product}_files.txt")
     state = {} if a.force else rs.load_state(state_path)
     todo = [n for n in sorted(remote) if state.get(n, ("",))[0] != remote[n]]
+    if a.max_files:
+        todo = todo[:a.max_files]
     print(f"{product}: remote {len(remote)} files, new {len(todo)}")
     cache = GridCache(out, product, points)
     done, failed, total = {}, 0, 0
@@ -390,6 +412,7 @@ def _collect_grib(a, out, points, deadline, product, remote, base_url, issue_of,
         try:
             raw = os.path.join(tmp, "raw")
             size = download(base_url + n, raw)
+            archive_index.store_raw(out, IDX[0], raw_product, raw_day(n), n, raw)  # the source file, unchanged
             src = raw
             if bz:
                 src = os.path.join(tmp, "f.grb2")
@@ -460,17 +483,23 @@ def rv_decode(h5, np):
 
 
 def collect_rv(a, out, points, deadline):
+    """Every composite_rv tar is kept RAW (rv_raw). Point series per station are always extracted. The 200 x 200 km
+    crop is only written with --crop (default off: the raw tar supersedes it)."""
     import h5py
     import numpy as np
     remote = list_dir(RV_URL, r"(composite_rv_\d{8}_\d{4}\.tar)")
     state_path = os.path.join(out, "state", "dwd_grib_rv_files.txt")
     state = {} if a.force else rs.load_state(state_path)
     todo = [n for n in sorted(remote) if state.get(n, ("",))[0] != remote[n]]
-    print(f"rv: remote {len(remote)} files, new {len(todo)}")
+    if a.max_files:
+        todo = todo[:a.max_files]
+    print(f"rv: remote {len(remote)} files, new {len(todo)}, crop {'on' if a.crop else 'off'}")
     pix = {p["id"]: rv_pixel(p["lat"], p["lon"]) for p in points}
     pix = {k: v for k, v in pix.items() if 0 <= v[0] < RV_ROWS and 0 <= v[1] < RV_COLS}
-    crow, ccol = rv_pixel(*RV_CROP_CENTRE)
-    r0, c0 = crow - RV_CROP_KM // 2, ccol - RV_CROP_KM // 2
+    crop_on = a.crop
+    if crop_on:
+        crow, ccol = rv_pixel(*RV_CROP_CENTRE)
+        r0, c0 = crow - RV_CROP_KM // 2, ccol - RV_CROP_KM // 2
     done, failed = {}, 0
     pts_bytes = crop_bytes = n_crop = n_skip = 0
     for ci in range(0, len(todo), RV_CHUNK_ISSUES):
@@ -481,11 +510,12 @@ def collect_rv(a, out, points, deadline):
         rows, skipped, ok = [], {}, {}
         first = re.search(r"(\d{8})_(\d{4})", chunk[0])
         stamp = first.group(1) + "T" + first.group(2)
-        crop_path = os.path.join(day_dir(out, "rv_crop", first.group(1)), f"rv_crop_{stamp}.npz")
         pts_path = os.path.join(day_dir(out, "rv_points", first.group(1)), f"rv_points_{stamp}.jsonl.gz")
-        os.makedirs(os.path.dirname(crop_path), exist_ok=True)
-        zf = zipfile.ZipFile(crop_path + ".tmp", "w", zipfile.ZIP_DEFLATED, compresslevel=9)
-        keep_all_leads = True
+        crop_path = os.path.join(day_dir(out, "rv_crop", first.group(1)), f"rv_crop_{stamp}.npz")
+        zf = None
+        if crop_on:
+            os.makedirs(os.path.dirname(crop_path), exist_ok=True)
+            zf = zipfile.ZipFile(crop_path + ".tmp", "w", zipfile.ZIP_DEFLATED, compresslevel=9)
         try:
             for n in chunk:
                 if time.time() > deadline:
@@ -493,11 +523,12 @@ def collect_rv(a, out, points, deadline):
                 try:
                     m = re.search(r"(\d{8})_(\d{4})", n)
                     issue = m.group(1) + m.group(2)
-                    thin = RV_THIN and m.group(2)[2:] not in ("00", "15", "30", "45")
+                    thin = crop_on and RV_THIN and m.group(2)[2:] not in ("00", "15", "30", "45")
                     tmp = tempfile.mkdtemp(prefix="dwdrv_")
                     try:
                         tp = os.path.join(tmp, "f.tar")
                         download(RV_URL + n, tp)
+                        archive_index.store_raw(out, IDX[0], "rv_raw", m.group(1), n, tp)
                         series = {sid: [] for sid in pix}
                         leads = []
                         with tarfile.open(tp) as tf:
@@ -510,6 +541,8 @@ def collect_rv(a, out, points, deadline):
                                 for sid, (r, c) in pix.items():
                                     v = int(arr[r, c])
                                     series[sid].append(None if v == NODATA_U16 else v)
+                                if not crop_on:
+                                    continue
                                 crop = arr[r0:r0 + RV_CROP_KM, c0:c0 + RV_CROP_KM]
                                 if thin and lead != 0:
                                     skipped.setdefault(issue, []).append(lead)
@@ -531,20 +564,23 @@ def collect_rv(a, out, points, deadline):
                 except Exception as e:  # noqa: BLE001
                     failed += 1
                     print("rv failed", n, repr(e), file=sys.stderr)
-            meta = {"grid": "DWD RV composite 1200x1100, 1 km, polar stereographic lat_ts=60 lon_0=10 WGS84",
-                    "crop": {"row0": r0, "col0": c0, "rows": RV_CROP_KM, "cols": RV_CROP_KM,
-                             "centre": RV_CROP_CENTRE}, "unit": "uint16 = 0.001 mm per 5 min, 65535 = no data",
-                    "arrays": "<issue yyyymmddhhmm>_<lead min>.npy", "skipped_all_zero_or_nodata_or_thinned": skipped,
-                    "thinned": RV_THIN}
-            zi = zipfile.ZipInfo("meta.json", (1980, 1, 1, 0, 0, 0))
-            zi.compress_type = zipfile.ZIP_DEFLATED
-            zf.writestr(zi, json.dumps(meta, separators=(",", ":"), sort_keys=True))
+            if crop_on:
+                meta = {"grid": "DWD RV composite 1200x1100, 1 km, polar stereographic lat_ts=60 lon_0=10 WGS84",
+                        "crop": {"row0": r0, "col0": c0, "rows": RV_CROP_KM, "cols": RV_CROP_KM,
+                                 "centre": RV_CROP_CENTRE}, "unit": "uint16 = 0.001 mm per 5 min, 65535 = no data",
+                        "arrays": "<issue yyyymmddhhmm>_<lead min>.npy", "skipped_all_zero_or_nodata_or_thinned": skipped,
+                        "thinned": RV_THIN}
+                zi = zipfile.ZipInfo("meta.json", (1980, 1, 1, 0, 0, 0))
+                zi.compress_type = zipfile.ZIP_DEFLATED
+                zf.writestr(zi, json.dumps(meta, separators=(",", ":"), sort_keys=True))
         finally:
-            zf.close()
+            if zf is not None:
+                zf.close()
         if ok:
-            os.replace(crop_path + ".tmp", crop_path)
-            IDX[0].add(_rel(crop_path))
-            crop_bytes += os.path.getsize(crop_path)
+            if crop_on:
+                os.replace(crop_path + ".tmp", crop_path)
+                IDX[0].add(_rel(crop_path))
+                crop_bytes += os.path.getsize(crop_path)
             rows.sort(key=lambda r: (r["issue"], r["id"]))
             pts_bytes += write_gz_jsonl(pts_path, rows)
             done.update(ok)
@@ -553,7 +589,7 @@ def collect_rv(a, out, points, deadline):
             for k, sig in ok.items():
                 state[k] = (sig, now)
             rs.save_state(state_path, {k: v for k, v in state.items() if k in remote})
-        else:
+        elif crop_on:
             os.remove(crop_path + ".tmp")
     print(f"done: +{len(done)} issues, points {pts_bytes} B, crop {crop_bytes} B ({n_crop} lead images, {n_skip} skipped), {failed} failures")
     return 1 if failed and failed > max(2, len(todo) // 10) else 0
@@ -566,6 +602,8 @@ def main():
     ap.add_argument("--out-dir", required=True, metavar="DIR")
     ap.add_argument("--max-minutes", type=float, default=100, help="stop starting new files after this (default 100)")
     ap.add_argument("--force", action="store_true", help="ignore the seen-files state (existing output files are kept)")
+    ap.add_argument("--crop", action="store_true", help="rv only: also write the 200 x 200 km crop (default off)")
+    ap.add_argument("--max-files", type=int, default=0, help="test flag: at most N new files per invocation")
     a = ap.parse_args()
     out = os.path.abspath(a.out_dir)
     os.makedirs(os.path.join(out, "state"), exist_ok=True)

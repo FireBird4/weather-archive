@@ -1,8 +1,8 @@
 name: Extra archive
 
 # Collects short-lived forecast and warning sources every 3 h: the hourly MOSMIX_S runs (mosmix_s_archive/,
-# state/mosmix_s_partial/) and the fetch_dwd_extras.py sources (data/, meta/, state/): swsmos, cap, konrad, health,
-# text, snow4, dmo, metno. See tool/road_ice_bench/extra_archive.md.
+# state/mosmix_s_partial/, raw kmz in data/mosmix_s_raw/) and the fetch_dwd_extras.py sources (data/, meta/, state/):
+# swsmos, cap, konrad, health, text, snow4, dmo, metno. See tool/road_ice_bench/extra_archive.md.
 # Runs on a GitHub-hosted runner. state/ and meta/ are restored from Google Drive first, the new data is uploaded
 # with rclone to $RCLONE_REMOTE/extra/ (same layout as before). Every collector step is warn-only.
 # Needs the secret RCLONE_CONF and the variable RCLONE_REMOTE (see SETUP.md).
@@ -23,7 +23,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       DIR: ${{ github.workspace }}/../archive  # runner context is not allowed in job env
       RCLONE_BASE: ${{ vars.RCLONE_REMOTE }}
@@ -106,10 +106,31 @@ jobs:
         shell: bash
         run: |
           set +e
-          python3 tool/road_ice_bench/fetch_mosmix_archive.py --product S --out "$DIR" --max-minutes 45
+          python3 tool/road_ice_bench/fetch_mosmix_archive.py --product S --out "$DIR" --max-minutes 75
           rc=$?
           if [ "$rc" != 0 ]; then
             echo "::warning::MOSMIX_S archive failed (exit $rc); continuing."
+          fi
+          exit 0
+
+      # The raw hourly kmz (~36 MB each) are copied to Drive right after the collector and removed locally, so the
+      # runner disk stays small. Warn-only: on failure the files stay local for the final upload. State is not touched.
+      - name: Upload MOSMIX_S raw (intermediate)
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          d="$DIR/data/mosmix_s_raw"
+          if [ ! -d "$d" ]; then
+            echo "no MOSMIX_S raw files this run"
+            exit 0
+          fi
+          if rclone copy "$d" "$REMOTE/data/mosmix_s_raw" --ignore-existing --exclude "**/*.part" --exclude "**/*.tmp" \
+              --transfers 8 --checkers 16 --drive-chunk-size 64M --stats-one-line; then
+            rm -rf "$d"
+            echo "MOSMIX_S raw uploaded, local copies removed"
+          else
+            echo "::warning::MOSMIX_S raw upload failed; files kept locally for the final upload"
           fi
           exit 0
 

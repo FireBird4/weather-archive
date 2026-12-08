@@ -99,14 +99,14 @@ Do not put this file or its contents anywhere else, and never commit it.
 ## 7. Enable Actions and run each workflow once
 
 1. Open the **Actions** tab. If GitHub asks, click **I understand my workflows, go ahead and enable them**.
-2. For each of the four workflows (**Extra archive**, **DWD grib archive**, **Ensemble GRIB archive**,
-   **Forecast archive**) in turn: select it, click **Run workflow**, choose the branch `main`, and run it.
+2. For each of the five workflows (**Extra archive**, **DWD grib archive**, **Ensemble GRIB archive**,
+   **Forecast archive**, **Road archive**) in turn: select it, click **Run workflow**, choose the branch `main`, and run it.
    Wait for each run to finish (about 5 to 60 minutes; the first run takes longest).
 3. Check the logs. The step **Upload to Google Drive** prints the sizes it uploaded. In Google Drive you should see
-   `WeatherArchive/extra/`, `WeatherArchive/dwd-grib/`, `WeatherArchive/ens-grib/` and `WeatherArchive/ens-archive/`,
+   `WeatherArchive/extra/`, `WeatherArchive/dwd-grib/`, `WeatherArchive/ens-grib/`, `WeatherArchive/ens-archive/` and `WeatherArchive/road/`,
    each with `data/` (or similar folders), `meta/` and `state/`.
 
-The **Keepalive** workflow runs weekly. It re-enables the four archive workflows, because GitHub disables scheduled
+The **Keepalive** workflow runs weekly. It re-enables the five archive workflows, because GitHub disables scheduled
 workflows in a public repository after 60 days without activity. If Keepalive itself is disabled, enable it in the
 Actions tab.
 
@@ -130,4 +130,14 @@ rclone lsf gdrive:WeatherArchive/ens-grib/data --recursive
 | `Actions variable RCLONE_REMOTE is missing` | Step 5 |
 | `rclone copy of state/ failed` / `couldn't list` / `invalid_grant` | The token expired or the remote is wrong. Run `rclone config reconnect gdrive:` on your PC, then repeat step 6 with the new file contents. |
 | `directory not found` in restore | Normal on the first run. Other exit codes are real errors. |
-| Scheduled runs stopped | Enable the four workflows in the Actions tab (Keepalive does this weekly). |
+| Scheduled runs stopped | Enable the five workflows in the Actions tab (Keepalive does this weekly). |
+
+## Optional: the private benchmark (not part of this repository)
+
+The benchmark runs on a separate CI runner and reads the same Drive folder. Its inputs and outputs are mapped in
+`tool/road_ice_bench/README.md` (section Benchmark workflow). Its setup needs only:
+
+- Secret `RCLONE_CONF` in that CI: the same content as step 6 (the same rclone.conf).
+- Optional variable `RCLONE_REMOTE`; without it the benchmark uses `gdrive:WeatherArchive`.
+
+Nothing from the benchmark is written to this repository.

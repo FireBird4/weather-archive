@@ -10,6 +10,7 @@ may be fetched again; the upload uses --ignore-existing, so nothing is duplicate
 """
 import datetime as dt
 import os
+import shutil
 import threading
 
 
@@ -59,3 +60,20 @@ class WrittenIndex:
                     f.write("%s\t%s\n" % (k, keep[k]))
             os.replace(tmp, self.path)
             return dropped
+
+
+def store_raw(out, idx, product, day, name, src):
+    """Keep a downloaded source file UNCHANGED (byte copy, no recompression) at DIR/data/<product>/YYYY/MM/DD/<name>
+    and record it in the index. day = 'YYYYMMDD'. Returns True if written; False if the file already exists on disk
+    or is in the index (raw files are never overwritten)."""
+    d = os.path.join(out, "data", product, day[:4], day[4:6], day[6:8])
+    dst = os.path.join(d, name)
+    rel = os.path.relpath(dst, out)
+    if os.path.exists(dst) or idx.has(rel):
+        return False
+    os.makedirs(d, exist_ok=True)
+    tmp = dst + ".part"
+    shutil.copyfile(src, tmp)
+    os.replace(tmp, dst)
+    idx.add(rel)
+    return True

@@ -14,6 +14,7 @@ Each workflow writes to its own folder on Google Drive (`<RCLONE_REMOTE>/<job>/`
 | `dwd-grib-archive.yml` | every 3 h, :50 | `dwd-grib/` | Point values of DWD WarnMOS, health grids (UV, perceived temperature, sunshine), RV radar nowcast, plus a 200 km crop of the RV composite |
 | `ens-grib-archive.yml` | every 3 h, :05 | `ens-grib/` | Every run of ICON-D2-EPS, ICON-EU-EPS (DWD opendata) and CMC GEPS (MSC Datamart) as point series at fixed stations |
 | `ens-archive.yml` | daily, 06:17 | `ens-archive/` | Open-Meteo ensemble API (icon_d2_eps, icon_eu_eps) at fixed stations, and DWD MOSMIX_L (all 4 runs per day) |
+| `road-archive.yml` | every 3 h, :40 (plus 04:40 and 16:40) | `road/` | DWD road-weather forecast tables (VHDL70, regions with a road station in HE, TH, BY, BW) and the quality-assured road-station observations (about 1,380 stations, rolling 24 h files) |
 
 Upstream data sources expire quickly (for example the Open-Meteo ensemble API keeps only the last few days), which is
 why they are collected on a schedule.
@@ -23,7 +24,9 @@ why they are collected on a schedule.
 Inside each job folder:
 
 - `data/`, `ens_archive_app/`, `mosmix_archive/`, `mosmix_s_archive/`, `data/ens_grib/` and similar: the archived
-  output, one file per source run, station and day. Files are written once and never overwritten.
+  output, one file per source run, station and day. Files are written once and never overwritten. The road job keeps
+  its tables in `road/data/YYYY/MM/DD/` (one file per run, DD = run date) and its station observations in
+  `road/data/road_stations/YYYY/MM/DD/`.
 - `meta/`: station lists, grid and parameter metadata, merged by the collectors.
 - `state/`: bookkeeping that lets the next run continue (seen-file lists, partial runs, written-file index). Each run
   restores `state/` and `meta/` from Drive before collecting, and uploads them afterwards.
@@ -35,7 +38,7 @@ Read the data with rclone, for example `rclone copy gdrive:WeatherArchive/extra/
 The data belongs to the providers. Credit them when you publish or redistribute anything derived from it.
 
 - **Deutscher Wetterdienst (DWD), Open Data**: licence CC BY 4.0. Attribution: "Deutscher Wetterdienst (DWD), Open
-  Data". Used by all four workflows (opendata.dwd.de).
+  Data". Used by all five workflows (opendata.dwd.de).
 - **MET Norway (Meteorologisk institutt)**, locationforecast API: CC BY 4.0 and NLOD 2.0 as stated by the provider.
   Attribution: "Meteorologisk institutt (MET Norway)". The collector sends a User-Agent with a contact URL, as the MET
   Norway terms require.
@@ -68,7 +71,8 @@ Every collector takes `--out` or `--out-dir` and stores its output below that fo
 ## How a run works
 
 1. Install rclone (pinned version, checksum verified) and write `RCLONE_CONF` to a temporary file.
-2. Restore `state/` and `meta/` from Drive. A missing folder on the first run is fine.
+2. Restore `state/` and `meta/` from Drive. A missing folder on the first run is fine. The road job also restores
+   the run folders of the last 3 UTC days, because its collectors dedupe new rows against the stored files of those days.
 3. Run the collectors. Each collector skips what it has already stored, using the files in its folder and the written
    index in `state/`. A fresh runner therefore never downloads or writes the same data twice.
 4. Upload new data files (never overwriting), then `meta/`, then `state/`. `state/` is uploaded last and only if the

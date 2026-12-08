@@ -1,9 +1,10 @@
 name: Ensemble GRIB archive
 
-# Archives EVERY run of ICON-D2-EPS (8/day), ICON-EU-EPS (4/day) and CMC GEPS (2/day) as point series at the
-# benchmark, home and road stations, straight from DWD opendata and MSC Datamart (no Open-Meteo).
-# See tool/road_ice_bench/ens_grib_archive.md and fetch_ens_grib.py. Output: data/ens_grib/ (one file per run),
-# partial state of unfinished runs in state/ens_grib/ (resume across runs).
+# Archives EVERY run of ICON-D2-EPS (8/day), ICON-EU-EPS (4/day) and CMC GEPS (2/day) as npz files, straight from
+# DWD opendata and MSC Datamart (no Open-Meteo): point series at ~2,350 points (bench, home, DWD hourly and road
+# stations) and every native cell of the home-region box, per run and model (*_points.npz, *_box.npz).
+# See tool/road_ice_bench/ens_grib_archive.md, fetch_ens_grib.py and ens_grib_read.py. Output: data/ens_grib/,
+# partial state of unfinished runs in state/ens_grib/ (per-unit .npy files, resume across runs).
 # Runs on a GitHub-hosted runner. state/ and meta/ are restored from Google Drive first, the new data is uploaded
 # with rclone to $RCLONE_REMOTE/ens-grib/ (same layout as before).
 # Needs the secret RCLONE_CONF and the variable RCLONE_REMOTE (see SETUP.md).

@@ -1,7 +1,8 @@
 name: DWD grib archive
 
-# Archives POINT values of three short-lived DWD gridded products (WarnMOS, health grids UV/gefuehlte Temperatur/sul,
-# RV radar nowcast + a 200 km crop), see tool/road_ice_bench/dwd_grib_archive.md.
+# Archives the RAW source files (WarnMOS, all health .bin, RV radar tars) and POINT values of the three short-lived DWD
+# gridded products (WarnMOS, health grids UV/gefuehlte Temperatur/sul, RV radar nowcast), see
+# tool/road_ice_bench/dwd_grib_archive.md.
 # Runs on a GitHub-hosted runner. state/ and meta/ are restored from Google Drive first, the new data is uploaded
 # with rclone to $RCLONE_REMOTE/dwd-grib/ (same layout as before). Every product step is warn-only.
 # Needs the secret RCLONE_CONF and the variable RCLONE_REMOTE (see SETUP.md).
@@ -22,7 +23,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       DIR: ${{ github.workspace }}/../archive  # runner context is not allowed in job env
       RCLONE_BASE: ${{ vars.RCLONE_REMOTE }}
@@ -113,6 +114,23 @@ jobs:
           [ "$rc" = 0 ] || echo "::warning::WarnMOS collector exit code $rc"
           exit 0
 
+      # Raw files go to Drive right after each product step (--ignore-existing), then the local copies are removed.
+      # Warn-only; on failure they stay local for the final upload. State is not touched here.
+      - name: Upload WarnMOS raw (intermediate)
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          d="$DIR/data/warnmos_raw"
+          [ -d "$d" ] || { echo "no WarnMOS raw files this run"; exit 0; }
+          if rclone copy "$d" "$REMOTE/data/warnmos_raw" --ignore-existing --exclude "**/*.part" --exclude "**/*.tmp" \
+              --transfers 8 --checkers 16 --drive-chunk-size 64M --stats-one-line; then
+            rm -rf "$d"; echo "WarnMOS raw uploaded, local copies removed"
+          else
+            echo "::warning::WarnMOS raw upload failed; files kept locally for the final upload"
+          fi
+          exit 0
+
       - name: Collect DWD health grids
         if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
         shell: bash
@@ -123,6 +141,21 @@ jobs:
           [ "$rc" = 0 ] || echo "::warning::health collector exit code $rc"
           exit 0
 
+      - name: Upload health raw (intermediate)
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          d="$DIR/data/health_raw"
+          [ -d "$d" ] || { echo "no health raw files this run"; exit 0; }
+          if rclone copy "$d" "$REMOTE/data/health_raw" --ignore-existing --exclude "**/*.part" --exclude "**/*.tmp" \
+              --transfers 8 --checkers 16 --drive-chunk-size 64M --stats-one-line; then
+            rm -rf "$d"; echo "health raw uploaded, local copies removed"
+          else
+            echo "::warning::health raw upload failed; files kept locally for the final upload"
+          fi
+          exit 0
+
       - name: Collect RV radar nowcast
         if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
         shell: bash
@@ -131,6 +164,21 @@ jobs:
           "$RUNNER_TEMP/venv-grib/bin/python" tool/road_ice_bench/dwd_grib_archive.py --product rv --out-dir "$DIR" --max-minutes 40 2>&1 | tee "$RUNNER_TEMP/rv.log"
           rc=${PIPESTATUS[0]}
           [ "$rc" = 0 ] || echo "::warning::RV collector exit code $rc"
+          exit 0
+
+      - name: Upload RV raw (intermediate)
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          d="$DIR/data/rv_raw"
+          [ -d "$d" ] || { echo "no RV raw files this run"; exit 0; }
+          if rclone copy "$d" "$REMOTE/data/rv_raw" --ignore-existing --exclude "**/*.part" --exclude "**/*.tmp" \
+              --transfers 8 --checkers 16 --drive-chunk-size 64M --stats-one-line; then
+            rm -rf "$d"; echo "RV raw uploaded, local copies removed"
+          else
+            echo "::warning::RV raw upload failed; files kept locally for the final upload"
+          fi
           exit 0
 
       # Data first (immutable files, never overwritten), then meta, state LAST and only if the data upload succeeded:

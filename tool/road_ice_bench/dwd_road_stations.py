@@ -38,6 +38,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 
+import archive_index  # noqa: E402  (WrittenIndex: fresh CI runner, see archive_index.py)
+
 BASE = "https://opendata.dwd.de/weather/weather_reports/road_weather_stations/"
 OBS_URL = BASE + "quality-assured/"
 META_URL = "https://www.dwd.de/DE/leistungen/opendata/help/stationen/sws_stations_xls.xlsx?__blob=publicationFile&v=11"
@@ -53,6 +55,7 @@ LOCK_STALE_S = 2 * 3600
 STATE_KEEP_S = 7 * 86400
 MAX_FAIL_FRAC = 0.05        # more failed station files than this -> exit 1
 CONFLICT_KM = 5.0           # xlsx vs BUFR position differing more than this is flagged
+IDX = [None]                # archive_index.WrittenIndex of DIR/state/, set in main()
 
 
 # --------------------------------------------------------------------- network
@@ -166,7 +169,7 @@ def _files_for_days(out_dir, days):
     return out
 
 
-def write_run(out_dir, rows, run=None):
+def write_run(out, rows, run=None):
     """Add ONE new immutable gzip file with the rows whose (station,time) is not stored yet.
 
     Same (station,time) twice in one batch: first wins; a key that is already stored is never replaced (first
@@ -178,17 +181,18 @@ def write_run(out_dir, rows, run=None):
     if not first:
         return 0
     days = {r["time"][:10] for r in first.values()}
-    for p in _files_for_days(out_dir, days):
+    for p in _files_for_days(out, days):
         for r in _read_gz(p):
             first.pop(_key(r), None)
     if not first:
         return 0
     run = run or dt.datetime.now(dt.timezone.utc)
-    dd = _day_dir(out_dir, run.strftime("%Y-%m-%d"))
+    dd = _day_dir(out, run.strftime("%Y-%m-%d"))
     os.makedirs(dd, exist_ok=True)
     stem = "road_stations_" + run.strftime("%Y%m%dT%H%M")
     path, n = os.path.join(dd, stem + ".jsonl.gz"), 1
-    while os.path.exists(path):  # two runs in the same minute
+    # two runs in the same minute; the index also covers a file that is on Drive but not restored locally
+    while os.path.exists(path) or IDX[0].has(os.path.relpath(path, out)):
         n += 1
         path = os.path.join(dd, f"{stem}-{n}.jsonl.gz")
     tmp = path + ".tmp"
@@ -197,6 +201,7 @@ def write_run(out_dir, rows, run=None):
             for k in sorted(first):
                 gz.write((json.dumps(first[k], ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
     os.replace(tmp, path)
+    IDX[0].add(os.path.relpath(path, out))
     return len(first)
 
 
@@ -450,6 +455,7 @@ def main():
     a.workers = max(1, min(6, a.workers))
     out = os.path.abspath(a.out_dir or DEFAULT_OUT)
     os.makedirs(os.path.join(out, "state"), exist_ok=True)
+    IDX[0] = archive_index.WrittenIndex(out, "road_stations")
     # lock lives outside the (git) data dir so it can never be committed
     lock = os.path.join(tempfile.gettempdir(), "dwd_road_stations_%s.lock" % hashlib.sha1(out.encode()).hexdigest()[:12])
     if not acquire_lock(lock):
