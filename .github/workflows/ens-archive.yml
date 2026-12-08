@@ -77,7 +77,8 @@ jobs:
           umask 077
           printf '%s\n' "$RCLONE_CONF" > "$RUNNER_TEMP/rclone.conf"
           chmod 600 "$RUNNER_TEMP/rclone.conf"
-          echo "RCLONE_CONFIG=$RUNNER_TEMP/rclone.conf" >> "$GITHUB_ENV"
+          export RCLONE_CONFIG="$RUNNER_TEMP/rclone.conf"  # this step; GITHUB_ENV only reaches later steps
+          echo "RCLONE_CONFIG=$RCLONE_CONFIG" >> "$GITHUB_ENV"
           rclone mkdir "$RCLONE_BASE"
           echo "rclone remote $RCLONE_BASE reachable"
 
