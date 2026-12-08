@@ -1,0 +1,150 @@
+name: Extra archive
+
+# Collects short-lived forecast and warning sources every 3 h: the hourly MOSMIX_S runs (mosmix_s_archive/,
+# state/mosmix_s_partial/) and the fetch_dwd_extras.py sources (data/, meta/, state/): swsmos, cap, konrad, health,
+# text, snow4, dmo, metno. See tool/road_ice_bench/extra_archive.md.
+# Runs on a GitHub-hosted runner. state/ and meta/ are restored from Google Drive first, the new data is uploaded
+# with rclone to $RCLONE_REMOTE/extra/ (same layout as before). Every collector step is warn-only.
+# Needs the secret RCLONE_CONF and the variable RCLONE_REMOTE (see SETUP.md).
+# Scheduled workflows only run from the default branch.
+
+on:
+  schedule:
+    - cron: "25 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extra-archive
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DIR: ${{ runner.temp }}/archive
+      RCLONE_BASE: ${{ vars.RCLONE_REMOTE }}
+      REMOTE: ${{ vars.RCLONE_REMOTE }}/extra
+      ARCHIVE_CONTACT_URL: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install system packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3 unzip ca-certificates
+
+      - name: Install rclone (pinned, checksum verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          RC_VER=1.68.2
+          zip="rclone-v${RC_VER}-linux-amd64.zip"
+          work="$(mktemp -d)"
+          curl -fsSL -o "$work/SHA256SUMS" "https://downloads.rclone.org/v${RC_VER}/SHA256SUMS"
+          curl -fsSL -o "$work/$zip" "https://downloads.rclone.org/v${RC_VER}/$zip"
+          (cd "$work" && grep " $zip\$" SHA256SUMS | sha256sum -c -)
+          unzip -q "$work/$zip" -d "$work"
+          mkdir -p "$RUNNER_TEMP/bin"
+          install -m 0755 "$work/rclone-v${RC_VER}-linux-amd64/rclone" "$RUNNER_TEMP/bin/rclone"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/rclone" version | head -n 1
+
+      - name: Configure rclone
+        shell: bash
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RCLONE_CONF" ]; then
+            echo "::error::Actions secret RCLONE_CONF is missing (see archive_repo/SETUP.md, step 6)."
+            exit 1
+          fi
+          if [ -z "$RCLONE_BASE" ] || [[ "$RCLONE_BASE" != *:* ]]; then
+            echo "::error::Actions variable RCLONE_REMOTE is missing or not of the form remote:path (e.g. gdrive:WeatherArchive)."
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$RCLONE_CONF" > "$RUNNER_TEMP/rclone.conf"
+          chmod 600 "$RUNNER_TEMP/rclone.conf"
+          echo "RCLONE_CONFIG=$RUNNER_TEMP/rclone.conf" >> "$GITHUB_ENV"
+          rclone mkdir "$RCLONE_BASE"
+          echo "rclone remote $RCLONE_BASE reachable"
+
+      - name: Restore state and meta from Google Drive
+        id: restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$DIR/state" "$DIR/meta"
+          for sub in state meta; do
+            set +e
+            rclone copy "$REMOTE/$sub" "$DIR/$sub" --transfers 8 --checkers 16
+            rc=$?
+            set -e
+            # exit 3 = directory not found: nothing stored yet (first run)
+            if [ "$rc" = 3 ]; then
+              echo "No $sub/ on Drive yet (first run)."
+            elif [ "$rc" != 0 ]; then
+              echo "::error::rclone copy of $sub/ failed (exit $rc)."
+              exit "$rc"
+            fi
+          done
+          echo "Restored $(find "$DIR/state" -type f | wc -l) state files and $(find "$DIR/meta" -type f | wc -l) meta files."
+
+      - name: Fetch MOSMIX_S forecasts
+        id: mosmix_s
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        shell: bash
+        run: |
+          set +e
+          python3 tool/road_ice_bench/fetch_mosmix_archive.py --product S --out "$DIR" --max-minutes 45
+          rc=$?
+          if [ "$rc" != 0 ]; then
+            echo "::warning::MOSMIX_S archive failed (exit $rc); continuing."
+          fi
+          exit 0
+
+      - name: Fetch extra sources
+        id: extras
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        shell: bash
+        run: |
+          set +e
+          python3 tool/road_ice_bench/fetch_dwd_extras.py --out-dir "$DIR" --max-minutes 30
+          rc=$?
+          if [ "$rc" = 3 ]; then
+            echo "Another extras run holds the lock; nothing to do."
+          elif [ "$rc" != 0 ]; then
+            echo "::warning::extra archive failed (exit $rc); continuing."
+          fi
+          exit 0
+
+      # Data first (immutable files, never overwritten), then meta, state LAST and only if the data upload succeeded:
+      # a failed upload leaves the state unchanged, so the next run collects the same data again.
+      - name: Upload to Google Drive
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          excl=(--exclude "state/**" --exclude "meta/**" --exclude "**/*.tmp" --exclude "**/*.part")
+          echo "== data to upload (local, without state/ and meta/)"
+          rclone size "$DIR" "${excl[@]}"
+          echo "== copying data (new files only)"
+          rclone copy "$DIR" "$REMOTE" "${excl[@]}" --ignore-existing --transfers 8 --checkers 16 \
+            --drive-chunk-size 64M --stats-one-line
+          echo "== copying meta"
+          rclone copy "$DIR/meta" "$REMOTE/meta" --exclude "**/*.tmp" --exclude "**/*.part" --transfers 8 \
+            --stats-one-line
+          echo "== syncing state (last)"
+          rclone sync "$DIR/state" "$REMOTE/state" --exclude "**/*.tmp" --exclude "**/*.part" --transfers 8 \
+            --stats-one-line
+          echo "== done"
+          rclone size "$REMOTE" || true

@@ -1,0 +1,768 @@
+{
+"note": "union of stations_bench100.json and the MOSMIX home stations (id mm<mosmix_id>); see dwd_grib_archive.md",
+"points": [
+{
+"id": "00044",
+"name": "Großenkneten",
+"lat": 52.9336,
+"lon": 8.237,
+"elev": 44.0
+},
+{
+"id": "00150",
+"name": "Alzey",
+"lat": 49.7273,
+"lon": 8.1164,
+"elev": 215.0
+},
+{
+"id": "00183",
+"name": "Arkona",
+"lat": 54.6791,
+"lon": 13.4344,
+"elev": 42.0
+},
+{
+"id": "00342",
+"name": "Belm",
+"lat": 52.317,
+"lon": 8.1694,
+"elev": 103.0
+},
+{
+"id": "00377",
+"name": "Bergzabern, Bad",
+"lat": 49.107,
+"lon": 7.9967,
+"elev": 210.0
+},
+{
+"id": "00390",
+"name": "Berleburg, Bad-Stünzel",
+"lat": 50.9837,
+"lon": 8.3683,
+"elev": 611.0
+},
+{
+"id": "00400",
+"name": "Berlin-Buch",
+"lat": 52.631,
+"lon": 13.5021,
+"elev": 60.0
+},
+{
+"id": "00445",
+"name": "Bernburg/Saale (Nord)",
+"lat": 51.8218,
+"lon": 11.711,
+"elev": 85.0
+},
+{
+"id": "00535",
+"name": "Blankenrath",
+"lat": 50.0372,
+"lon": 7.3079,
+"elev": 417.0
+},
+{
+"id": "00617",
+"name": "Borken in Westfalen",
+"lat": 51.873,
+"lon": 6.8863,
+"elev": 47.0
+},
+{
+"id": "00662",
+"name": "Braunschweig",
+"lat": 52.2915,
+"lon": 10.4464,
+"elev": 81.0
+},
+{
+"id": "00704",
+"name": "Bremervörde",
+"lat": 53.4451,
+"lon": 9.139,
+"elev": 11.0
+},
+{
+"id": "00840",
+"name": "Carlsfeld",
+"lat": 50.4313,
+"lon": 12.6114,
+"elev": 895.0
+},
+{
+"id": "00991",
+"name": "Dippoldiswalde-Reinberg",
+"lat": 50.9116,
+"lon": 13.7087,
+"elev": 359.0
+},
+{
+"id": "01052",
+"name": "Möckern-Drewitz",
+"lat": 52.2174,
+"lon": 12.1641,
+"elev": 80.0
+},
+{
+"id": "01103",
+"name": "Ebersberg-Halbing",
+"lat": 48.1003,
+"lon": 11.9872,
+"elev": 592.0
+},
+{
+"id": "01300",
+"name": "Eslohe",
+"lat": 51.254,
+"lon": 8.1565,
+"elev": 351.0
+},
+{
+"id": "01327",
+"name": "Weilerswist-Lommersum",
+"lat": 50.7119,
+"lon": 6.7905,
+"elev": 147.0
+},
+{
+"id": "01332",
+"name": "Falkenberg,Kr.Rottal-Inn",
+"lat": 48.4832,
+"lon": 12.7241,
+"elev": 471.0
+},
+{
+"id": "01346",
+"name": "Feldberg/Schwarzwald",
+"lat": 47.8748,
+"lon": 8.0038,
+"elev": 1486.0
+},
+{
+"id": "01526",
+"name": "Fulda-Horas",
+"lat": 50.5668,
+"lon": 9.6532,
+"elev": 245
+},
+{
+"id": "01550",
+"name": "Garmisch-Partenkirchen",
+"lat": 47.483,
+"lon": 11.0621,
+"elev": 719.0
+},
+{
+"id": "01602",
+"name": "Ohlsbach",
+"lat": 48.433,
+"lon": 7.993,
+"elev": 177.0
+},
+{
+"id": "01639",
+"name": "Gießen/Wettenberg",
+"lat": 50.6017,
+"lon": 8.6439,
+"elev": 203
+},
+{
+"id": "01684",
+"name": "Görlitz",
+"lat": 51.1621,
+"lon": 14.9506,
+"elev": 239.0
+},
+{
+"id": "01735",
+"name": "Grainet-Rehberg",
+"lat": 48.7894,
+"lon": 13.629,
+"elev": 628.0
+},
+{
+"id": "01792",
+"name": "Groß Berßen",
+"lat": 52.7553,
+"lon": 7.4815,
+"elev": 27.0
+},
+{
+"id": "01964",
+"name": "Olsdorf",
+"lat": 49.9445,
+"lon": 6.3821,
+"elev": 328.0
+},
+{
+"id": "02014",
+"name": "Hannover",
+"lat": 52.4644,
+"lon": 9.6779,
+"elev": 55.0
+},
+{
+"id": "02115",
+"name": "Helgoland",
+"lat": 54.175,
+"lon": 7.892,
+"elev": 4.0
+},
+{
+"id": "02252",
+"name": "Bertsdorf-Hörnitz",
+"lat": 50.8992,
+"lon": 14.7456,
+"elev": 271.0
+},
+{
+"id": "02261",
+"name": "Hof",
+"lat": 50.3123,
+"lon": 11.876,
+"elev": 565
+},
+{
+"id": "02290",
+"name": "Hohenpeißenberg",
+"lat": 47.8009,
+"lon": 11.0108,
+"elev": 977
+},
+{
+"id": "02323",
+"name": "Bevern, Kr. Holzminden",
+"lat": 51.8529,
+"lon": 9.4953,
+"elev": 110.0
+},
+{
+"id": "02483",
+"name": "Kahler Asten",
+"lat": 51.1803,
+"lon": 8.4891,
+"elev": 839.0
+},
+{
+"id": "02578",
+"name": "Kirchdorf/Poel",
+"lat": 53.9995,
+"lon": 11.4341,
+"elev": 14.0
+},
+{
+"id": "02601",
+"name": "Kleiner Feldberg/Taunus",
+"lat": 50.2218,
+"lon": 8.4469,
+"elev": 822.0
+},
+{
+"id": "02627",
+"name": "Schipkau-Klettwitz",
+"lat": 51.5554,
+"lon": 13.8845,
+"elev": 128.0
+},
+{
+"id": "02629",
+"name": "Kleve",
+"lat": 51.7612,
+"lon": 6.0954,
+"elev": 46.0
+},
+{
+"id": "02856",
+"name": "Niedergörsdorf-Langenlipsdorf",
+"lat": 51.9173,
+"lon": 13.0878,
+"elev": 92.0
+},
+{
+"id": "02925",
+"name": "Leinefelde",
+"lat": 51.3932,
+"lon": 10.3123,
+"elev": 356
+},
+{
+"id": "03028",
+"name": "Lippspringe, Bad",
+"lat": 51.7854,
+"lon": 8.8388,
+"elev": 157.0
+},
+{
+"id": "03032",
+"name": "List auf Sylt",
+"lat": 55.011,
+"lon": 8.4125,
+"elev": 25.0
+},
+{
+"id": "03166",
+"name": "Marienberg",
+"lat": 50.6511,
+"lon": 13.1469,
+"elev": 639.0
+},
+{
+"id": "03167",
+"name": "Marienberg, Bad",
+"lat": 50.6621,
+"lon": 7.9603,
+"elev": 547.0
+},
+{
+"id": "03196",
+"name": "Marnitz",
+"lat": 53.3221,
+"lon": 11.9324,
+"elev": 81.0
+},
+{
+"id": "03226",
+"name": "Aschersleben-Mehringen",
+"lat": 51.7259,
+"lon": 11.511,
+"elev": 108.0
+},
+{
+"id": "03231",
+"name": "Meiningen",
+"lat": 50.5611,
+"lon": 10.3771,
+"elev": 450
+},
+{
+"id": "03244",
+"name": "Memmingen",
+"lat": 47.9821,
+"lon": 10.1384,
+"elev": 614.0
+},
+{
+"id": "03268",
+"name": "Meßstetten-Appental",
+"lat": 48.1694,
+"lon": 8.9433,
+"elev": 900.0
+},
+{
+"id": "03319",
+"name": "Röllbach",
+"lat": 49.7644,
+"lon": 9.253,
+"elev": 239.0
+},
+{
+"id": "03591",
+"name": "Nideggen-Schmidt",
+"lat": 50.6743,
+"lon": 6.424,
+"elev": 350.0
+},
+{
+"id": "03660",
+"name": "Nürburg-Barweiler",
+"lat": 50.3602,
+"lon": 6.8697,
+"elev": 485.0
+},
+{
+"id": "03679",
+"name": "Kiefersfelden-Gach",
+"lat": 47.6187,
+"lon": 12.1665,
+"elev": 518.0
+},
+{
+"id": "03730",
+"name": "Oberstdorf",
+"lat": 47.3984,
+"lon": 10.2759,
+"elev": 806.0
+},
+{
+"id": "03811",
+"name": "Oschatz",
+"lat": 51.296,
+"lon": 13.0928,
+"elev": 151.0
+},
+{
+"id": "03821",
+"name": "Osterfeld",
+"lat": 51.0872,
+"lon": 11.9293,
+"elev": 244.0
+},
+{
+"id": "03836",
+"name": "Ostheim v.d. Rhön",
+"lat": 50.4538,
+"lon": 10.2211,
+"elev": 314
+},
+{
+"id": "03904",
+"name": "Perl-Nennig",
+"lat": 49.5354,
+"lon": 6.3789,
+"elev": 152.0
+},
+{
+"id": "03927",
+"name": "Pfullendorf",
+"lat": 47.9345,
+"lon": 9.2869,
+"elev": 630.0
+},
+{
+"id": "04127",
+"name": "Reichshof-Eckenhagen",
+"lat": 50.9906,
+"lon": 7.6958,
+"elev": 347.0
+},
+{
+"id": "04175",
+"name": "Rheinfelden",
+"lat": 47.559,
+"lon": 7.7721,
+"elev": 283.0
+},
+{
+"id": "04280",
+"name": "Roth",
+"lat": 49.2162,
+"lon": 11.1035,
+"elev": 386.0
+},
+{
+"id": "04349",
+"name": "Sachsenheim",
+"lat": 48.9571,
+"lon": 9.071,
+"elev": 251.0
+},
+{
+"id": "04501",
+"name": "Schmücke",
+"lat": 50.6545,
+"lon": 10.7696,
+"elev": 938
+},
+{
+"id": "04559",
+"name": "Schorndorf-Knöbling",
+"lat": 49.1644,
+"lon": 12.6175,
+"elev": 398.0
+},
+{
+"id": "04642",
+"name": "Seehausen",
+"lat": 52.8911,
+"lon": 11.7297,
+"elev": 22.0
+},
+{
+"id": "04706",
+"name": "Simbach/Inn",
+"lat": 48.2718,
+"lon": 13.0273,
+"elev": 358.0
+},
+{
+"id": "04813",
+"name": "Staffelstein, Bad-Stublang",
+"lat": 50.0806,
+"lon": 11.0467,
+"elev": 318.0
+},
+{
+"id": "04887",
+"name": "Stötten",
+"lat": 48.6656,
+"lon": 9.8648,
+"elev": 734.0
+},
+{
+"id": "04928",
+"name": "Stuttgart (Schnarrenberg)",
+"lat": 48.8281,
+"lon": 9.2,
+"elev": 314
+},
+{
+"id": "04978",
+"name": "Tann/Rhön",
+"lat": 50.639,
+"lon": 10.0228,
+"elev": 395
+},
+{
+"id": "05014",
+"name": "Worpswede-Hüttenbusch",
+"lat": 53.2758,
+"lon": 8.9857,
+"elev": 7.0
+},
+{
+"id": "05046",
+"name": "Tirschenreuth-Lodermühl",
+"lat": 49.8576,
+"lon": 12.3542,
+"elev": 501.0
+},
+{
+"id": "05142",
+"name": "Ueckermünde",
+"lat": 53.7445,
+"lon": 14.0698,
+"elev": 1.0
+},
+{
+"id": "05229",
+"name": "Villingen-Schwenningen",
+"lat": 48.0453,
+"lon": 8.4608,
+"elev": 719
+},
+{
+"id": "05280",
+"name": "Wittenborn",
+"lat": 53.9224,
+"lon": 10.2267,
+"elev": 33.0
+},
+{
+"id": "05300",
+"name": "Waldems-Reinborn",
+"lat": 50.2596,
+"lon": 8.3607,
+"elev": 380.0
+},
+{
+"id": "05349",
+"name": "Waren (Müritz)",
+"lat": 53.5196,
+"lon": 12.6654,
+"elev": 73.0
+},
+{
+"id": "05371",
+"name": "Wasserkuppe",
+"lat": 50.4973,
+"lon": 9.9427,
+"elev": 920
+},
+{
+"id": "05404",
+"name": "Weihenstephan-Dürnast",
+"lat": 48.4024,
+"lon": 11.6946,
+"elev": 477
+},
+{
+"id": "05424",
+"name": "Weimar-Schöndorf",
+"lat": 51.0177,
+"lon": 11.3544,
+"elev": 328.0
+},
+{
+"id": "05426",
+"name": "Weinbiet",
+"lat": 49.3758,
+"lon": 8.1212,
+"elev": 553.0
+},
+{
+"id": "05433",
+"name": "Weiskirchen/Saar",
+"lat": 49.5534,
+"lon": 6.812,
+"elev": 383.0
+},
+{
+"id": "05705",
+"name": "Würzburg",
+"lat": 49.7704,
+"lon": 9.9576,
+"elev": 268
+},
+{
+"id": "05731",
+"name": "Wutöschingen-Ofteringen",
+"lat": 47.6783,
+"lon": 8.3801,
+"elev": 395.0
+},
+{
+"id": "05779",
+"name": "Zinnwald-Georgenfeld",
+"lat": 50.7313,
+"lon": 13.7516,
+"elev": 877.0
+},
+{
+"id": "05839",
+"name": "Emden",
+"lat": 53.3881,
+"lon": 7.2287,
+"elev": -0.0
+},
+{
+"id": "05930",
+"name": "Schönhagen (Ostseebad)",
+"lat": 54.641,
+"lon": 10.0238,
+"elev": 1.0
+},
+{
+"id": "06093",
+"name": "Wendisch Evern",
+"lat": 53.2139,
+"lon": 10.4704,
+"elev": 62.0
+},
+{
+"id": "06109",
+"name": "Grambow-Schwennenz",
+"lat": 53.3837,
+"lon": 14.3728,
+"elev": 51.0
+},
+{
+"id": "06170",
+"name": "Neißemünde-Coschen",
+"lat": 52.0192,
+"lon": 14.7254,
+"elev": 39.0
+},
+{
+"id": "06264",
+"name": "Brilon-Thülen",
+"lat": 51.414,
+"lon": 8.65,
+"elev": 457.0
+},
+{
+"id": "06346",
+"name": "Maisach-Galgen",
+"lat": 48.207,
+"lon": 11.2035,
+"elev": 531.0
+},
+{
+"id": "07351",
+"name": "Feldberg/Mecklenburg",
+"lat": 53.3176,
+"lon": 13.4175,
+"elev": 115.0
+},
+{
+"id": "07373",
+"name": "Borkum-Flugplatz",
+"lat": 53.5984,
+"lon": 6.7024,
+"elev": 3.0
+},
+{
+"id": "07424",
+"name": "Piding",
+"lat": 47.7724,
+"lon": 12.9073,
+"elev": 457.0
+},
+{
+"id": "13696",
+"name": "Waltrop-Abdinghof",
+"lat": 51.5966,
+"lon": 7.4048,
+"elev": 60.0
+},
+{
+"id": "15207",
+"name": "Schauenburg-Elgershausen",
+"lat": 51.2835,
+"lon": 9.359,
+"elev": 317.0
+},
+{
+"id": "15444",
+"name": "Ulm-Mähringen",
+"lat": 48.4418,
+"lon": 9.9216,
+"elev": 593
+},
+{
+"id": "mm10536",
+"name": "Fulda",
+"lat": 50.55,
+"lon": 9.65,
+"elev": 305.0
+},
+{
+"id": "mm10544",
+"name": "Wasserkuppe",
+"lat": 50.5,
+"lon": 9.9333,
+"elev": 921.0
+},
+{
+"id": "mm10658",
+"name": "Kissingen",
+"lat": 50.2,
+"lon": 10.0833,
+"elev": 262.0
+},
+{
+"id": "mmL585",
+"name": "Fulda",
+"lat": 50.5333,
+"lon": 9.6833,
+"elev": 255.0
+},
+{
+"id": "mmL592",
+"name": "Tann/Rhoen",
+"lat": 50.6333,
+"lon": 10.0167,
+"elev": 395.0
+},
+{
+"id": "mmL595",
+"name": "Gersfeld_(Rhön)-Dalh",
+"lat": 50.4167,
+"lon": 9.8333,
+"elev": 667.0
+},
+{
+"id": "mmN3729",
+"name": "Bischofsheim/Rhoen",
+"lat": 50.4,
+"lon": 10.0,
+"elev": 465.0
+},
+{
+"id": "mmP022",
+"name": "Ostheim V.D. Rhoen",
+"lat": 50.45,
+"lon": 10.2167,
+"elev": 312.0
+},
+{
+"id": "mmP025",
+"name": "Neustadt, Bad",
+"lat": 50.3,
+"lon": 10.1833,
+"elev": 230.0
+}
+]
+}

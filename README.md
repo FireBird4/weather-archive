@@ -1,0 +1,75 @@
+# Weather archive collectors
+
+Scheduled GitHub Actions workflows that collect short-lived public weather forecast and warning data and store it on
+Google Drive. This repository holds only the collector scripts and the workflows. It contains no application code and
+no data. The data lives on Google Drive, in the folder given by the repository variable `RCLONE_REMOTE`.
+
+## What is archived
+
+Each workflow writes to its own folder on Google Drive (`<RCLONE_REMOTE>/<job>/`):
+
+| Workflow | Schedule (UTC) | Job folder | Content |
+|---|---|---|---|
+| `extra-archive.yml` | every 3 h, :25 | `extra/` | MOSMIX_S hourly point forecasts; DWD sources swsmos, cap, konrad, health, text, snow4, dmo; MET Norway (metno) |
+| `dwd-grib-archive.yml` | every 3 h, :50 | `dwd-grib/` | Point values of DWD WarnMOS, health grids (UV, perceived temperature, sunshine), RV radar nowcast, plus a 200 km crop of the RV composite |
+| `ens-grib-archive.yml` | every 3 h, :05 | `ens-grib/` | Every run of ICON-D2-EPS, ICON-EU-EPS (DWD opendata) and CMC GEPS (MSC Datamart) as point series at fixed stations |
+| `ens-archive.yml` | daily, 06:17 | `ens-archive/` | Open-Meteo ensemble API (icon_d2_eps, icon_eu_eps) at fixed stations, and DWD MOSMIX_L (all 4 runs per day) |
+
+Upstream data sources expire quickly (for example the Open-Meteo ensemble API keeps only the last few days), which is
+why they are collected on a schedule.
+
+## Layout on Google Drive
+
+Inside each job folder:
+
+- `data/`, `ens_archive_app/`, `mosmix_archive/`, `mosmix_s_archive/`, `data/ens_grib/` and similar: the archived
+  output, one file per source run, station and day. Files are written once and never overwritten.
+- `meta/`: station lists, grid and parameter metadata, merged by the collectors.
+- `state/`: bookkeeping that lets the next run continue (seen-file lists, partial runs, written-file index). Each run
+  restores `state/` and `meta/` from Drive before collecting, and uploads them afterwards.
+
+Read the data with rclone, for example `rclone copy gdrive:WeatherArchive/extra/data ./extra-data`.
+
+## Sources and licences
+
+The data belongs to the providers. Credit them when you publish or redistribute anything derived from it.
+
+- **Deutscher Wetterdienst (DWD), Open Data**: licence CC BY 4.0. Attribution: "Deutscher Wetterdienst (DWD), Open
+  Data". Used by all four workflows (opendata.dwd.de).
+- **MET Norway (Meteorologisk institutt)**, locationforecast API: CC BY 4.0 and NLOD 2.0 as stated by the provider.
+  Attribution: "Meteorologisk institutt (MET Norway)". The collector sends a User-Agent with a contact URL, as the MET
+  Norway terms require.
+- **MSC Datamart, Meteorological Service of Canada**: Canadian government open data under the MSC Open Licence.
+  Attribution: "Contains information licensed under the Meteorological Service of Canada Open Licence". Used for CMC GEPS.
+- **Open-Meteo**: API data under CC BY 4.0, free for non-commercial use within the provider's fair-use limits.
+  Attribution: "Weather data by Open-Meteo.com".
+
+Check the current terms of each provider before reusing the data commercially. The licence statements above describe
+the sources as of the time of writing.
+
+## Required setup (GitHub)
+
+- Secret `RCLONE_CONF`: the contents of the rclone configuration file with a Google Drive remote.
+- Variable `RCLONE_REMOTE`: the remote and folder, for example `gdrive:WeatherArchive`.
+- Actions must be enabled. Scheduled runs only start from the default branch.
+
+Step-by-step instructions, including the Google Drive remote, are in [SETUP.md](SETUP.md).
+
+## Rebuild or change the workflows
+
+The workflows run the scripts in `tool/road_ice_bench/` from this repository. The source of truth is the private
+project that this repository is exported from. To update this repository, run its export script into a clone of this
+repository, then commit and push there. The export copies `archive_repo/` and the collector scripts with the files
+they read. It never deletes anything.
+
+Local runs (for testing) work the same way: `py tool/road_ice_bench/fetch_ens_archive.py --out <folder> --max-minutes 5`.
+Every collector takes `--out` or `--out-dir` and stores its output below that folder.
+
+## How a run works
+
+1. Install rclone (pinned version, checksum verified) and write `RCLONE_CONF` to a temporary file.
+2. Restore `state/` and `meta/` from Drive. A missing folder on the first run is fine.
+3. Run the collectors. Each collector skips what it has already stored, using the files in its folder and the written
+   index in `state/`. A fresh runner therefore never downloads or writes the same data twice.
+4. Upload new data files (never overwriting), then `meta/`, then `state/`. `state/` is uploaded last and only if the
+   data upload succeeded, so a failed run is collected again next time.

@@ -1,0 +1,1052 @@
+[
+ {
+  "mosmix_id": "10015",
+  "name": "HELGOLAND",
+  "lat": 54.1667,
+  "lon": 7.8833,
+  "elevation": 4.0,
+  "bench_id": "02115",
+  "distance_km": 1.08,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10020",
+  "name": "LIST/SYLT",
+  "lat": 55.0167,
+  "lon": 8.4167,
+  "elevation": 26.0,
+  "bench_id": "03032",
+  "distance_km": 0.69,
+  "elevation_diff_m": 1.0
+ },
+ {
+  "mosmix_id": "10042",
+  "name": "OLPENITZ",
+  "lat": 54.6667,
+  "lon": 10.0333,
+  "elevation": 4.0,
+  "bench_id": "05930",
+  "distance_km": 2.92,
+  "elevation_diff_m": 3.0
+ },
+ {
+  "mosmix_id": "10091",
+  "name": "ARKONA",
+  "lat": 54.6833,
+  "lon": 13.4333,
+  "elevation": 42.0,
+  "bench_id": "00183",
+  "distance_km": 0.47,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10139",
+  "name": "BREMERVOERDE",
+  "lat": 53.5,
+  "lon": 9.1667,
+  "elevation": 3.0,
+  "bench_id": "00704",
+  "distance_km": 6.37,
+  "elevation_diff_m": -8.0
+ },
+ {
+  "mosmix_id": "10193",
+  "name": "UECKERMUENDE",
+  "lat": 53.7333,
+  "lon": 14.0667,
+  "elevation": 1.0,
+  "bench_id": "05142",
+  "distance_km": 1.26,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10200",
+  "name": "EMDEN-FLUGPLATZ",
+  "lat": 53.3833,
+  "lon": 7.2333,
+  "elevation": 0.0,
+  "bench_id": "05839",
+  "distance_km": 0.61,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10261",
+  "name": "SEEHAUSEN",
+  "lat": 52.8833,
+  "lon": 11.7333,
+  "elevation": 21.0,
+  "bench_id": "04642",
+  "distance_km": 0.9,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "10264",
+  "name": "MARNITZ",
+  "lat": 53.3167,
+  "lon": 11.9333,
+  "elevation": 81.0,
+  "bench_id": "03196",
+  "distance_km": 0.6,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10268",
+  "name": "WAREN",
+  "lat": 53.5167,
+  "lon": 12.6667,
+  "elevation": 70.0,
+  "bench_id": "05349",
+  "distance_km": 0.33,
+  "elevation_diff_m": -3.0
+ },
+ {
+  "mosmix_id": "10282",
+  "name": "FELDBERG/MECKLENBURG",
+  "lat": 53.3167,
+  "lon": 13.4167,
+  "elevation": 115.0,
+  "bench_id": "07351",
+  "distance_km": 0.11,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10312",
+  "name": "BELM",
+  "lat": 52.3167,
+  "lon": 8.1667,
+  "elevation": 103.0,
+  "bench_id": "00342",
+  "distance_km": 0.19,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10338",
+  "name": "HANNOVER",
+  "lat": 52.4667,
+  "lon": 9.6833,
+  "elevation": 56.0,
+  "bench_id": "02014",
+  "distance_km": 0.45,
+  "elevation_diff_m": 1.0
+ },
+ {
+  "mosmix_id": "10348",
+  "name": "BRAUNSCHWG.",
+  "lat": 52.2833,
+  "lon": 10.45,
+  "elevation": 81.0,
+  "bench_id": "00662",
+  "distance_km": 0.94,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10427",
+  "name": "K.ASTEN",
+  "lat": 51.1833,
+  "lon": 8.4833,
+  "elevation": 839.0,
+  "bench_id": "02483",
+  "distance_km": 0.52,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10430",
+  "name": "BAD LIPPSPRINGE",
+  "lat": 51.7833,
+  "lon": 8.8333,
+  "elevation": 157.0,
+  "bench_id": "03028",
+  "distance_km": 0.44,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10441",
+  "name": "SCHAUENBURG-ELGERSH.",
+  "lat": 51.2833,
+  "lon": 9.3667,
+  "elevation": 317.0,
+  "bench_id": "15207",
+  "distance_km": 0.54,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10449",
+  "name": "LEINEFELDE",
+  "lat": 51.3833,
+  "lon": 10.3167,
+  "elevation": 356.0,
+  "bench_id": "02925",
+  "distance_km": 1.14,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10480",
+  "name": "OSCHATZ",
+  "lat": 51.3,
+  "lon": 13.0833,
+  "elevation": 150.0,
+  "bench_id": "03811",
+  "distance_km": 0.8,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "10499",
+  "name": "GOERLITZ",
+  "lat": 51.1667,
+  "lon": 14.95,
+  "elevation": 237.0,
+  "bench_id": "01684",
+  "distance_km": 0.51,
+  "elevation_diff_m": -2.0
+ },
+ {
+  "mosmix_id": "10506",
+  "name": "NUERBURG-BARWEILER",
+  "lat": 50.3667,
+  "lon": 6.8667,
+  "elevation": 485.0,
+  "bench_id": "03660",
+  "distance_km": 0.75,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10526",
+  "name": "B.MARIENBG.",
+  "lat": 50.6667,
+  "lon": 7.9667,
+  "elevation": 547.0,
+  "bench_id": "03167",
+  "distance_km": 0.68,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10532",
+  "name": "GIESSEN",
+  "lat": 50.6,
+  "lon": 8.6333,
+  "elevation": 203.0,
+  "bench_id": "01639",
+  "distance_km": 0.77,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10536",
+  "name": "FULDA",
+  "lat": 50.55,
+  "lon": 9.65,
+  "elevation": 305.0,
+  "bench_id": "01526",
+  "distance_km": 1.88,
+  "elevation_diff_m": 60.0
+ },
+ {
+  "mosmix_id": "10544",
+  "name": "WASSERKUPPE",
+  "lat": 50.5,
+  "lon": 9.9333,
+  "elevation": 921.0,
+  "bench_id": "05371",
+  "distance_km": 0.73,
+  "elevation_diff_m": 1.0
+ },
+ {
+  "mosmix_id": "10548",
+  "name": "MEININGEN",
+  "lat": 50.5667,
+  "lon": 10.3833,
+  "elevation": 450.0,
+  "bench_id": "03231",
+  "distance_km": 0.76,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10552",
+  "name": "SCHMUECKE",
+  "lat": 50.65,
+  "lon": 10.7667,
+  "elevation": 937.0,
+  "bench_id": "04501",
+  "distance_km": 0.54,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "10565",
+  "name": "OSTERFELD",
+  "lat": 51.0833,
+  "lon": 11.9333,
+  "elevation": 246.0,
+  "bench_id": "03821",
+  "distance_km": 0.52,
+  "elevation_diff_m": 2.0
+ },
+ {
+  "mosmix_id": "10574",
+  "name": "CARLSFELD",
+  "lat": 50.4333,
+  "lon": 12.6167,
+  "elevation": 897.0,
+  "bench_id": "00840",
+  "distance_km": 0.44,
+  "elevation_diff_m": 2.0
+ },
+ {
+  "mosmix_id": "10579",
+  "name": "MARIENBERG",
+  "lat": 50.65,
+  "lon": 13.15,
+  "elevation": 639.0,
+  "bench_id": "03166",
+  "distance_km": 0.25,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10582",
+  "name": "ZINNWALD-G.",
+  "lat": 50.7333,
+  "lon": 13.75,
+  "elevation": 877.0,
+  "bench_id": "05779",
+  "distance_km": 0.25,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10635",
+  "name": "KL.FELDBG./TS.",
+  "lat": 50.2167,
+  "lon": 8.45,
+  "elevation": 805.0,
+  "bench_id": "02601",
+  "distance_km": 0.61,
+  "elevation_diff_m": -17.0
+ },
+ {
+  "mosmix_id": "10655",
+  "name": "WUERZBURG",
+  "lat": 49.7667,
+  "lon": 9.9667,
+  "elevation": 268.0,
+  "bench_id": "05705",
+  "distance_km": 0.77,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10658",
+  "name": "KISSINGEN",
+  "lat": 50.2,
+  "lon": 10.0833,
+  "elevation": 262.0,
+  "bench_id": null,
+  "distance_km": 0.0,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10685",
+  "name": "HOF",
+  "lat": 50.3167,
+  "lon": 11.8833,
+  "elevation": 567.0,
+  "bench_id": "02261",
+  "distance_km": 0.71,
+  "elevation_diff_m": 2.0
+ },
+ {
+  "mosmix_id": "10724",
+  "name": "WEINBIET",
+  "lat": 49.3833,
+  "lon": 8.1167,
+  "elevation": 553.0,
+  "bench_id": "05426",
+  "distance_km": 0.9,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10739",
+  "name": "STUTTGART-SCHN.",
+  "lat": 48.8333,
+  "lon": 9.2,
+  "elevation": 314.0,
+  "bench_id": "04928",
+  "distance_km": 0.58,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10765",
+  "name": "ROTH",
+  "lat": 49.2167,
+  "lon": 11.1,
+  "elevation": 388.0,
+  "bench_id": "04280",
+  "distance_km": 0.26,
+  "elevation_diff_m": 2.0
+ },
+ {
+  "mosmix_id": "10836",
+  "name": "STOETTEN",
+  "lat": 48.6667,
+  "lon": 9.8667,
+  "elevation": 734.0,
+  "bench_id": "04887",
+  "distance_km": 0.19,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10840",
+  "name": "ULM-MAEHRINGEN",
+  "lat": 48.45,
+  "lon": 9.9167,
+  "elevation": 593.0,
+  "bench_id": "15444",
+  "distance_km": 0.98,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10863",
+  "name": "WEIHENSTEPHAN",
+  "lat": 48.4,
+  "lon": 11.7,
+  "elevation": 470.0,
+  "bench_id": "05404",
+  "distance_km": 0.48,
+  "elevation_diff_m": -7.0
+ },
+ {
+  "mosmix_id": "10908",
+  "name": "FELDBERG/S.",
+  "lat": 47.8833,
+  "lon": 8.0,
+  "elevation": 1486.0,
+  "bench_id": "01346",
+  "distance_km": 0.99,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10948",
+  "name": "OBERSTDORF",
+  "lat": 47.4,
+  "lon": 10.2833,
+  "elevation": 810.0,
+  "bench_id": "03730",
+  "distance_km": 0.58,
+  "elevation_diff_m": 4.0
+ },
+ {
+  "mosmix_id": "10962",
+  "name": "HOHENPEISS.BG",
+  "lat": 47.8,
+  "lon": 11.0167,
+  "elevation": 977.0,
+  "bench_id": "02290",
+  "distance_km": 0.45,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "10963",
+  "name": "GARMISCH",
+  "lat": 47.4833,
+  "lon": 11.0667,
+  "elevation": 719.0,
+  "bench_id": "01550",
+  "distance_km": 0.35,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "A762",
+  "name": "WITTENBORN",
+  "lat": 53.9167,
+  "lon": 10.2333,
+  "elevation": 38.0,
+  "bench_id": "05280",
+  "distance_km": 0.77,
+  "elevation_diff_m": 5.0
+ },
+ {
+  "mosmix_id": "B308",
+  "name": "KIRCHDORF/POEL",
+  "lat": 54.0,
+  "lon": 11.4333,
+  "elevation": 12.0,
+  "bench_id": "02578",
+  "distance_km": 0.08,
+  "elevation_diff_m": -2.0
+ },
+ {
+  "mosmix_id": "B898",
+  "name": "GRAMBOW-SCHWENNENZ",
+  "lat": 53.3833,
+  "lon": 14.3667,
+  "elevation": 50.0,
+  "bench_id": "06109",
+  "distance_km": 0.41,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "E008",
+  "name": "BORKUM-FLUGPLATZ",
+  "lat": 53.6,
+  "lon": 6.7,
+  "elevation": 3.0,
+  "bench_id": "07373",
+  "distance_km": 0.24,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "E254",
+  "name": "WORPSWEDE-HUETTENBUS",
+  "lat": 53.2833,
+  "lon": 8.9833,
+  "elevation": 7.0,
+  "bench_id": "05014",
+  "distance_km": 0.85,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "E298",
+  "name": "WENDISCH EVERN",
+  "lat": 53.2167,
+  "lon": 10.4667,
+  "elevation": 62.0,
+  "bench_id": "06093",
+  "distance_km": 0.4,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "E426",
+  "name": "GROSSENKNETEN-AHL.",
+  "lat": 52.9167,
+  "lon": 8.2167,
+  "elevation": 42.0,
+  "bench_id": "00044",
+  "distance_km": 2.32,
+  "elevation_diff_m": -2.0
+ },
+ {
+  "mosmix_id": "E513",
+  "name": "GROSS BERSSEN",
+  "lat": 52.7667,
+  "lon": 7.4833,
+  "elevation": 27.0,
+  "bench_id": "01792",
+  "distance_km": 1.27,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "E818",
+  "name": "BEVERN",
+  "lat": 51.85,
+  "lon": 9.5,
+  "elevation": 110.0,
+  "bench_id": "02323",
+  "distance_km": 0.46,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "F695",
+  "name": "COSCHEN",
+  "lat": 52.0167,
+  "lon": 14.7333,
+  "elevation": 40.0,
+  "bench_id": "06170",
+  "distance_km": 0.61,
+  "elevation_diff_m": 1.0
+ },
+ {
+  "mosmix_id": "F707",
+  "name": "LANGENLIPSDORF",
+  "lat": 51.9167,
+  "lon": 13.0833,
+  "elevation": 91.0,
+  "bench_id": "02856",
+  "distance_km": 0.32,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "F951",
+  "name": "KLETTWITZ",
+  "lat": 51.5667,
+  "lon": 13.8833,
+  "elevation": 128.0,
+  "bench_id": "02627",
+  "distance_km": 1.26,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "G002",
+  "name": "BERLIN-BUCH",
+  "lat": 52.6333,
+  "lon": 13.5,
+  "elevation": 60.0,
+  "bench_id": "00400",
+  "distance_km": 0.29,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "G210",
+  "name": "BAD STAFFELSTEIN",
+  "lat": 50.1167,
+  "lon": 11.0,
+  "elevation": 258.0,
+  "bench_id": "04813",
+  "distance_km": 5.22,
+  "elevation_diff_m": -60.0
+ },
+ {
+  "mosmix_id": "H203",
+  "name": "KLEVE",
+  "lat": 51.7667,
+  "lon": 6.1,
+  "elevation": 46.0,
+  "bench_id": "02629",
+  "distance_km": 0.69,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "H411",
+  "name": "BORKEN/WESTFALEN",
+  "lat": 51.8667,
+  "lon": 6.8833,
+  "elevation": 48.0,
+  "bench_id": "00617",
+  "distance_km": 0.73,
+  "elevation_diff_m": 1.0
+ },
+ {
+  "mosmix_id": "H443",
+  "name": "WALTROP-ABDINGHOF",
+  "lat": 51.6,
+  "lon": 7.4,
+  "elevation": 68.0,
+  "bench_id": "13696",
+  "distance_km": 0.5,
+  "elevation_diff_m": 8.0
+ },
+ {
+  "mosmix_id": "H579",
+  "name": "ESLOHE",
+  "lat": 51.2667,
+  "lon": 8.1667,
+  "elevation": 325.0,
+  "bench_id": "01300",
+  "distance_km": 1.58,
+  "elevation_diff_m": -26.0
+ },
+ {
+  "mosmix_id": "H591",
+  "name": "BRILON-THÜLEN",
+  "lat": 51.4167,
+  "lon": 8.65,
+  "elevation": 457.0,
+  "bench_id": "06264",
+  "distance_km": 0.3,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "H612",
+  "name": "REICHSHOF-ECKENHAGEN",
+  "lat": 50.9833,
+  "lon": 7.6833,
+  "elevation": 348.0,
+  "bench_id": "04127",
+  "distance_km": 1.19,
+  "elevation_diff_m": 1.0
+ },
+ {
+  "mosmix_id": "H795",
+  "name": "BAD BERLEBURG-STÜNZE",
+  "lat": 50.9833,
+  "lon": 8.3667,
+  "elevation": 610.0,
+  "bench_id": "00390",
+  "distance_km": 0.12,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "H827",
+  "name": "NIDEGGEN-SCHMIDT",
+  "lat": 50.6667,
+  "lon": 6.4167,
+  "elevation": 370.0,
+  "bench_id": "03591",
+  "distance_km": 0.99,
+  "elevation_diff_m": 20.0
+ },
+ {
+  "mosmix_id": "H932",
+  "name": "WEILERSWIST-LOMMERSU",
+  "lat": 50.7167,
+  "lon": 6.7833,
+  "elevation": 146.0,
+  "bench_id": "01327",
+  "distance_km": 0.74,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "J702",
+  "name": "PERL-NENNIG",
+  "lat": 49.5333,
+  "lon": 6.3833,
+  "elevation": 152.0,
+  "bench_id": "03904",
+  "distance_km": 0.39,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "J728",
+  "name": "WEISKIRCHEN/SAAR",
+  "lat": 49.55,
+  "lon": 6.8167,
+  "elevation": 380.0,
+  "bench_id": "05433",
+  "distance_km": 0.51,
+  "elevation_diff_m": -3.0
+ },
+ {
+  "mosmix_id": "K2688",
+  "name": "BAD BERGZABERN",
+  "lat": 49.1167,
+  "lon": 8.0,
+  "elevation": 252.0,
+  "bench_id": "00377",
+  "distance_km": 1.11,
+  "elevation_diff_m": 42.0
+ },
+ {
+  "mosmix_id": "K2739",
+  "name": "VILLINGEN SCHWENN.",
+  "lat": 48.05,
+  "lon": 8.4667,
+  "elevation": 720.0,
+  "bench_id": "05229",
+  "distance_km": 0.68,
+  "elevation_diff_m": 1.0
+ },
+ {
+  "mosmix_id": "K419",
+  "name": "OLSDORF",
+  "lat": 49.9333,
+  "lon": 6.3833,
+  "elevation": 305.0,
+  "bench_id": "01964",
+  "distance_km": 1.25,
+  "elevation_diff_m": -23.0
+ },
+ {
+  "mosmix_id": "K463",
+  "name": "BLANKENRATH",
+  "lat": 50.0333,
+  "lon": 7.3,
+  "elevation": 417.0,
+  "bench_id": "00535",
+  "distance_km": 0.71,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "K685",
+  "name": "ALZEY",
+  "lat": 49.7333,
+  "lon": 8.1167,
+  "elevation": 215.0,
+  "bench_id": "00150",
+  "distance_km": 0.67,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "L585",
+  "name": "FULDA",
+  "lat": 50.5333,
+  "lon": 9.6833,
+  "elevation": 255.0,
+  "bench_id": null,
+  "distance_km": 0.0,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "L592",
+  "name": "TANN/RHOEN",
+  "lat": 50.6333,
+  "lon": 10.0167,
+  "elevation": 395.0,
+  "bench_id": "04978",
+  "distance_km": 0.77,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "L595",
+  "name": "GERSFELD_(RHÖN)-DALH",
+  "lat": 50.4167,
+  "lon": 9.8333,
+  "elevation": 667.0,
+  "bench_id": null,
+  "distance_km": 0.0,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "L722",
+  "name": "WALDEMS-REINBORN",
+  "lat": 50.2667,
+  "lon": 8.3667,
+  "elevation": 380.0,
+  "bench_id": "05300",
+  "distance_km": 0.9,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "M448",
+  "name": "WEIMAR-SCHOENDORF",
+  "lat": 51.0167,
+  "lon": 11.35,
+  "elevation": 325.0,
+  "bench_id": "05424",
+  "distance_km": 0.33,
+  "elevation_diff_m": -3.0
+ },
+ {
+  "mosmix_id": "N3729",
+  "name": "BISCHOFSHEIM/RHOEN",
+  "lat": 50.4,
+  "lon": 10.0,
+  "elevation": 465.0,
+  "bench_id": null,
+  "distance_km": 0.0,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "N398",
+  "name": "DREWITZ BEI BURG",
+  "lat": 52.2167,
+  "lon": 12.1667,
+  "elevation": 80.0,
+  "bench_id": "01052",
+  "distance_km": 0.19,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "N548",
+  "name": "BERNBURG/SAALE",
+  "lat": 51.8167,
+  "lon": 11.7167,
+  "elevation": 84.0,
+  "bench_id": "00445",
+  "distance_km": 0.69,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "N632",
+  "name": "MEHRINGEN/ASL",
+  "lat": 51.7333,
+  "lon": 11.5167,
+  "elevation": 107.0,
+  "bench_id": "03226",
+  "distance_km": 0.91,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "O598",
+  "name": "BERTSDORF-HOERNITZ",
+  "lat": 50.9,
+  "lon": 14.75,
+  "elevation": 270.0,
+  "bench_id": "02252",
+  "distance_km": 0.32,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "O660",
+  "name": "DIPPOLDISWALDE-REIN.",
+  "lat": 50.9167,
+  "lon": 13.7167,
+  "elevation": 365.0,
+  "bench_id": "00991",
+  "distance_km": 0.8,
+  "elevation_diff_m": 6.0
+ },
+ {
+  "mosmix_id": "P022",
+  "name": "OSTHEIM V.D. RHOEN",
+  "lat": 50.45,
+  "lon": 10.2167,
+  "elevation": 312.0,
+  "bench_id": "03836",
+  "distance_km": 0.52,
+  "elevation_diff_m": -2.0
+ },
+ {
+  "mosmix_id": "P025",
+  "name": "NEUSTADT, BAD",
+  "lat": 50.3,
+  "lon": 10.1833,
+  "elevation": 230.0,
+  "bench_id": null,
+  "distance_km": 0.0,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "P198",
+  "name": "TIRSCHENREUTH-LODERM",
+  "lat": 49.8667,
+  "lon": 12.35,
+  "elevation": 500.0,
+  "bench_id": "05046",
+  "distance_km": 1.06,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "P355",
+  "name": "ROELLBACH",
+  "lat": 49.7667,
+  "lon": 9.25,
+  "elevation": 239.0,
+  "bench_id": "03319",
+  "distance_km": 0.33,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "P463",
+  "name": "SCHORNDORF-KNOEBLING",
+  "lat": 49.1667,
+  "lon": 12.6167,
+  "elevation": 399.0,
+  "bench_id": "04559",
+  "distance_km": 0.26,
+  "elevation_diff_m": 1.0
+ },
+ {
+  "mosmix_id": "P594",
+  "name": "GRAINERT-REHBERG",
+  "lat": 48.7833,
+  "lon": 13.6333,
+  "elevation": 628.0,
+  "bench_id": "01735",
+  "distance_km": 0.75,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "P674",
+  "name": "FALKENBERG,KR.ROTTAL",
+  "lat": 48.4833,
+  "lon": 12.7167,
+  "elevation": 472.0,
+  "bench_id": "01332",
+  "distance_km": 0.55,
+  "elevation_diff_m": 1.0
+ },
+ {
+  "mosmix_id": "P741",
+  "name": "MAISACH-GALGEN",
+  "lat": 48.2167,
+  "lon": 11.2,
+  "elevation": 530.0,
+  "bench_id": "06346",
+  "distance_km": 1.11,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "P768",
+  "name": "EBERSBERG-HALBING",
+  "lat": 48.1,
+  "lon": 11.9833,
+  "elevation": 592.0,
+  "bench_id": "01103",
+  "distance_km": 0.29,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "P794",
+  "name": "SIMBACH/INN",
+  "lat": 48.2667,
+  "lon": 13.0333,
+  "elevation": 360.0,
+  "bench_id": "04706",
+  "distance_km": 0.72,
+  "elevation_diff_m": 2.0
+ },
+ {
+  "mosmix_id": "P801",
+  "name": "MEMMINGEN",
+  "lat": 47.9833,
+  "lon": 10.1333,
+  "elevation": 615.0,
+  "bench_id": "03244",
+  "distance_km": 0.4,
+  "elevation_diff_m": 1.0
+ },
+ {
+  "mosmix_id": "P975",
+  "name": "KIEFERSFELDEN",
+  "lat": 47.6167,
+  "lon": 12.1667,
+  "elevation": 518.0,
+  "bench_id": "03679",
+  "distance_km": 0.22,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "P991",
+  "name": "PIDING",
+  "lat": 47.7667,
+  "lon": 12.9167,
+  "elevation": 458.0,
+  "bench_id": "07424",
+  "distance_km": 0.95,
+  "elevation_diff_m": 1.0
+ },
+ {
+  "mosmix_id": "Q341",
+  "name": "SACHSENHEIM",
+  "lat": 48.95,
+  "lon": 9.0667,
+  "elevation": 250.0,
+  "bench_id": "04349",
+  "distance_km": 0.85,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "Q518",
+  "name": "OHLSBACH",
+  "lat": 48.4333,
+  "lon": 7.9833,
+  "elevation": 176.0,
+  "bench_id": "01602",
+  "distance_km": 0.72,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "Q864",
+  "name": "PFULLENDORF",
+  "lat": 47.9333,
+  "lon": 9.2833,
+  "elevation": 630.0,
+  "bench_id": "03927",
+  "distance_km": 0.3,
+  "elevation_diff_m": 0.0
+ },
+ {
+  "mosmix_id": "Q909",
+  "name": "RHEINFELDEN",
+  "lat": 47.5667,
+  "lon": 7.7833,
+  "elevation": 282.0,
+  "bench_id": "04175",
+  "distance_km": 1.2,
+  "elevation_diff_m": -1.0
+ },
+ {
+  "mosmix_id": "Q926",
+  "name": "WUTOESCHINGEN-OFTER.",
+  "lat": 47.6833,
+  "lon": 8.3833,
+  "elevation": 398.0,
+  "bench_id": "05731",
+  "distance_km": 0.61,
+  "elevation_diff_m": 3.0
+ },
+ {
+  "mosmix_id": "X379",
+  "name": "MESSSTETTEN",
+  "lat": 48.1833,
+  "lon": 8.9833,
+  "elevation": 920.0,
+  "bench_id": "03268",
+  "distance_km": 3.34,
+  "elevation_diff_m": 20.0
+ }
+]
