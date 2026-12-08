@@ -790,6 +790,7 @@ class Ctx:
         self.a, self.tmp, self.points, self.deadline = a, tmp, points, deadline
         self.ok_units = 0
         self.failed = 0
+        self.listed = []  # runs listed on the server (grid fallback candidates)
         self.bytes = 0
         self.oor = 0
         self.grid = {}  # model -> {"doc": {"points", "box"}, "idx": [...]} (per invocation)
@@ -830,7 +831,17 @@ def ensure_grid(model, run, ctx):
     if MODELS[model]["kind"] == "geps":
         doc = geps_grid(pts)
     else:
-        uuid_, clat, clon = read_icon_grid(run, ctx.tmp)
+        # the ICON grid is the same for every run of a model: fall back to other listed runs if this one expired
+        cands = [run] + sorted((r for r in ctx.listed if r.model == model and r.listed and r is not run),
+                               key=lambda r: r.init, reverse=True)
+        for i, cand in enumerate(cands):
+            try:
+                uuid_, clat, clon = read_icon_grid(cand, ctx.tmp)
+                break
+            except Exception as e:  # noqa: BLE001 - try the next run's grid
+                if i == len(cands) - 1:
+                    raise
+                log("  grid of %s not readable (%r), trying next run" % (cand.key, e))
         doc = icon_grid(model, uuid_, clat, clon, pts, os.path.join(ctx.a.out_dir, "state", "ens_grib"))
         log("  grid %s: uuidOfHGrid %s, %d cells in box" % (model, uuid_, len(doc["box"])))
     idx = [p["cell"] for p in doc["points"]] + [b["cell"] for b in doc["box"]]
@@ -986,6 +997,7 @@ def run_all(a, tmp):
         log("%s: %d runs listed on the server" % (m, len(rs)))
         runs += rs
     listed_keys = {r.key for r in runs}
+    ctx.listed = [r for r in runs if r.listed]
     # runs that vanished from the server but still have partial state: finish them as partial output
     sdir = os.path.join(a.out_dir, "state", "ens_grib")
     if os.path.isdir(sdir):
