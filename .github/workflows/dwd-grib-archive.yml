@@ -10,7 +10,8 @@ name: DWD grib archive
 
 on:
   schedule:
-    - cron: "50 */3 * * *"
+    # hourly on purpose: GitHub skips or delays scheduled runs under load; runs never overlap (concurrency group)
+    - cron: "49 * * * *"
   workflow_dispatch:
 
 permissions:

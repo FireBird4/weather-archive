@@ -12,7 +12,8 @@ name: Ensemble GRIB archive
 
 on:
   schedule:
-    - cron: "5 */3 * * *"
+    # hourly on purpose: GitHub skips or delays scheduled runs under load; runs never overlap (concurrency group)
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:

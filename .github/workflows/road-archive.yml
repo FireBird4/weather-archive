@@ -11,9 +11,8 @@ name: Road archive
 
 on:
   schedule:
-    - cron: "40 */3 * * *"
-    # second slot so a late 00/12 UTC run is still caught; the collectors are idempotent, so this costs only a probe
-    - cron: "40 4,16 * * *"
+    # hourly on purpose: GitHub skips or delays scheduled runs under load; runs never overlap (concurrency group)
+    - cron: "41 * * * *"
   workflow_dispatch:
 
 permissions:

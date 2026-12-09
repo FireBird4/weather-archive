@@ -1,6 +1,6 @@
 name: Extra archive
 
-# Collects short-lived forecast and warning sources every 3 h: the hourly MOSMIX_S runs (mosmix_s_archive/,
+# Collects short-lived forecast and warning sources every hour: the hourly MOSMIX_S runs (mosmix_s_archive/,
 # state/mosmix_s_partial/, raw kmz in data/mosmix_s_raw/) and the fetch_dwd_extras.py sources (data/, meta/, state/):
 # swsmos, cap, konrad, health, text, snow4, dmo, metno. See tool/road_ice_bench/extra_archive.md.
 # Runs on a GitHub-hosted runner. state/ and meta/ are restored from Google Drive first, the new data is uploaded
@@ -10,7 +10,8 @@ name: Extra archive
 
 on:
   schedule:
-    - cron: "25 */3 * * *"
+    # hourly on purpose: GitHub skips or delays scheduled runs under load; runs never overlap (concurrency group)
+    - cron: "27 * * * *"
   workflow_dispatch:
 
 permissions:

@@ -10,11 +10,11 @@ Each workflow writes to its own folder on Google Drive (`<RCLONE_REMOTE>/<job>/`
 
 | Workflow | Schedule (UTC) | Job folder | Content |
 |---|---|---|---|
-| `extra-archive.yml` | every 3 h, :25 | `extra/` | MOSMIX_S hourly point forecasts; DWD sources swsmos, cap, konrad, health, text, snow4, dmo; MET Norway (metno) |
-| `dwd-grib-archive.yml` | every 3 h, :50 | `dwd-grib/` | Point values of DWD WarnMOS, health grids (UV, perceived temperature, sunshine), RV radar nowcast, plus a 200 km crop of the RV composite |
-| `ens-grib-archive.yml` | every 3 h, :05 | `ens-grib/` | Every run of ICON-D2-EPS, ICON-EU-EPS (DWD opendata) and CMC GEPS (MSC Datamart) as point series at fixed stations |
-| `ens-archive.yml` | daily, 06:17 | `ens-archive/` | Open-Meteo ensemble API (icon_d2_eps, icon_eu_eps) at fixed stations, and DWD MOSMIX_L (all 4 runs per day) |
-| `road-archive.yml` | every 3 h, :40 (plus 04:40 and 16:40) | `road/` | DWD road-weather forecast tables (VHDL70, regions with a road station in HE, TH, BY, BW) and the quality-assured road-station observations (about 1,380 stations, rolling 24 h files) |
+| `extra-archive.yml` | hourly, :27 | `extra/` | MOSMIX_S hourly point forecasts; DWD sources swsmos, cap, konrad, health, text, snow4, dmo; MET Norway (metno) |
+| `dwd-grib-archive.yml` | hourly, :49 | `dwd-grib/` | Point values of DWD WarnMOS, health grids (UV, perceived temperature, sunshine), RV radar nowcast, plus a 200 km crop of the RV composite |
+| `ens-grib-archive.yml` | hourly, :07 (runs never overlap) | `ens-grib/` | Every run of ICON-D2-EPS, ICON-EU-EPS (DWD opendata) and CMC GEPS (MSC Datamart) as point series at fixed stations |
+| `ens-archive.yml` | daily, 06:17 and 13:43 | `ens-archive/` | Open-Meteo ensemble API (icon_d2_eps, icon_eu_eps) at fixed stations, and DWD MOSMIX_L (all 4 runs per day) |
+| `road-archive.yml` | hourly, :41 | `road/` | DWD road-weather forecast tables (VHDL70, regions with a road station in HE, TH, BY, BW) and the quality-assured road-station observations (about 1,380 stations, rolling 24 h files) |
 
 Upstream data sources expire quickly (for example the Open-Meteo ensemble API keeps only the last few days), which is
 why they are collected on a schedule.
