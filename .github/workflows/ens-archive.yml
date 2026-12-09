@@ -34,7 +34,7 @@ jobs:
       REMOTE: ${{ vars.RCLONE_REMOTE }}/ens-archive
       ARCHIVE_CONTACT_URL: ${{ github.server_url }}/${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 

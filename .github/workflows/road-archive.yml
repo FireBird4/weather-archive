@@ -31,7 +31,7 @@ jobs:
       RCLONE_BASE: ${{ vars.RCLONE_REMOTE }}
       REMOTE: ${{ vars.RCLONE_REMOTE }}/road
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
