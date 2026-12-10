@@ -327,6 +327,14 @@ def poll_lightning():
     while t <= t1:
         steps.append(t)
         t += BLITZ_STEP
+    # The declared time range goes back to 2025-07, but only the last ~24 h hold granules; any other step
+    # answers one identical "no granule" fill GeoTIFF (probed 2026-12-10). Fetch that fill once (a step before the
+    # declared start) and treat equal answers as absent, so a long job outage never stores fill files.
+    fill = None
+    try:
+        fill = get_tif(layer, t0 - dt.timedelta(days=30))
+    except Exception as e:  # noqa: BLE001
+        log("lightning: fill reference not available: %s" % str(e)[:100])
     n = 0
     for t in steps:
         if expired():
@@ -336,6 +344,8 @@ def poll_lightning():
         if not stored(p):
             try:
                 b = get_tif(layer, t)
+                if fill is not None and b == fill:
+                    raise Absent("no-granule fill answer")
             except Absent as e:
                 if t == t1:
                     log("lightning: latest step %s not available yet: %s" % (iso(t), str(e)[:100]))
