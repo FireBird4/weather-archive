@@ -41,10 +41,16 @@ echo "== copying meta"
 if [ -d "$DIR/meta" ]; then
   rclone copy "$DIR/meta" "$REMOTE/meta" "${tmpx[@]}" --transfers 8 --stats-one-line
 fi
-# one-off migration: drop the legacy per-file units on Drive with a single purge call instead of thousands of deletes
-if rclone lsf --max-depth 1 "$REMOTE/state/ens_grib/units" >/dev/null 2>&1; then
+# one-off migration: drop the legacy per-file units on Drive with a single purge call instead of thousands of deletes.
+# Tried at most once per job and never fatal: Drive may answer 403 appNotAuthorizedToChild (files created by another
+# OAuth client), and failing here would keep the state snapshot below from ever being synced.
+if [ ! -e "$RUNNER_TEMP/ens_grib_purge_tried" ] \
+   && rclone lsf --max-depth 1 "$REMOTE/state/ens_grib/units" >/dev/null 2>&1; then
+  touch "$RUNNER_TEMP/ens_grib_purge_tried"
   echo "== purging legacy per-file units on Drive"
-  rclone purge "$REMOTE/state/ens_grib/units"
+  if ! rclone purge "$REMOTE/state/ens_grib/units" --retries 1; then
+    echo "::warning::could not purge legacy $REMOTE/state/ens_grib/units on Drive (delete it by hand in the Drive web UI); continuing"
+  fi
 fi
 echo "== syncing state snapshot"
 rclone sync "$SNAP" "$REMOTE/state" "${tmpx[@]}" --exclude "ens_grib/units/**" --transfers 8 --stats-one-line

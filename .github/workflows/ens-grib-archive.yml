@@ -96,7 +96,9 @@ jobs:
           mkdir -p "$DIR/state" "$DIR/meta"
           for sub in state meta; do
             set +e
-            rclone copy "$REMOTE/$sub" "$DIR/$sub" --transfers 8 --checkers 16
+            extra=()
+            [ "$sub" = state ] && extra=(--exclude "ens_grib/units/**")
+            rclone copy "$REMOTE/$sub" "$DIR/$sub" --transfers 8 --checkers 16 "${extra[@]}"
             rc=$?
             set -e
             # exit 3 = directory not found: nothing stored yet (first run)
@@ -107,7 +109,7 @@ jobs:
               exit "$rc"
             fi
           done
-          # in-progress runs are stored as one archive per run; legacy per-file units were restored by the copy above
+          # in-progress runs are stored as one archive per run; legacy per-file units on Drive are skipped by the copy above (too slow to restore; their partial progress is dropped)
           if [ -d "$DIR/state/ens_grib/units_tar" ]; then
             mkdir -p "$DIR/state/ens_grib/units"
             for f in "$DIR/state/ens_grib/units_tar"/*.tar.zst; do
