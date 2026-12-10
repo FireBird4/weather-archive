@@ -1,7 +1,7 @@
 name: Keepalive
 
 # GitHub disables scheduled workflows in a public repository after 60 days without repository activity. This weekly
-# job re-enables the five archive workflows (a no-op when they are already enabled). It does not collect anything.
+# job re-enables the archive and health-check workflows (a no-op when they are already enabled). It does not collect anything.
 
 on:
   schedule:
@@ -24,7 +24,7 @@ jobs:
         run: |
           set -uo pipefail
           status=0
-          for wf in extra-archive.yml dwd-grib-archive.yml ens-grib-archive.yml ens-archive.yml road-archive.yml; do
+          for wf in extra-archive.yml dwd-grib-archive.yml ens-grib-archive.yml ens-archive.yml road-archive.yml archive-health.yml; do
             if gh api -X PUT "repos/$REPO/actions/workflows/$wf/enable" >/dev/null; then
               echo "enabled $wf"
             else

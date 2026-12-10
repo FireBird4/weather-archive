@@ -15,9 +15,19 @@ Each workflow writes to its own folder on Google Drive (`<RCLONE_REMOTE>/<job>/`
 | `ens-grib-archive.yml` | hourly, :07 (runs never overlap) | `ens-grib/` | Every run of ICON-D2-EPS, ICON-EU-EPS (DWD opendata) and CMC GEPS (MSC Datamart) as point series at fixed stations |
 | `ens-archive.yml` | daily, 06:17 and 13:43 | `ens-archive/` | Open-Meteo ensemble API (icon_d2_eps, icon_eu_eps) at fixed stations, and DWD MOSMIX_L (all 4 runs per day) |
 | `road-archive.yml` | hourly, :41 | `road/` | DWD road-weather forecast tables (VHDL70, regions with a road station in HE, TH, BY, BW) and the quality-assured road-station observations (about 1,380 stations, rolling 24 h files) |
+| `archive-health.yml` | every 3 h, :41 | none (reads all) | Health check of the archive on Drive: turns red on stale, incomplete or collapsed data, see below |
 
 Upstream data sources expire quickly (for example the Open-Meteo ensemble API keeps only the last few days), which is
 why they are collected on a schedule.
+
+## Health check
+
+`archive-health.yml` runs `tool/road_ice_bench/archive_health.py` (rclone listings only, no downloads) and fails the job
+(failure mail) on a FAIL; WARNs only appear in the job summary. Checks: ens-grib newest init per model (D2 9 h, EU 15 h,
+GEPS 24 h), ens-grib completeness (every init 12-36 h ago has points and box), empty or tiny files, state file younger
+than 6 h; ens_archive_app and mosmix_archive: yesterday's file per station (below 95 % FAIL, below 100 % WARN) and size
+against the median; extra, dwd-grib and road: newest file per product folder (default 30 h) and the last 24 h volume
+against the median day (below 30 % FAIL). Thresholds and reasons are constants at the top of the script.
 
 ## Layout on Google Drive
 

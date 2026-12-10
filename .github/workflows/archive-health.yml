@@ -1,0 +1,75 @@
+name: Archive health check
+
+# Checks the archive on Google Drive for unusual things and turns the job red (failure mail) on a problem:
+# stale or missing ensemble GRIB runs, incomplete or empty files, missing stations in the daily ens-archive and
+# MOSMIX files, product folders that stopped growing, a collapsed daily data volume. Warnings (for example a partial
+# run that was written on purpose) show up in the job summary only. Lists the Drive with `rclone lsjson`, never
+# downloads data. See tool/road_ice_bench/archive_health.py for the checks and thresholds.
+# Needs the secret RCLONE_CONF and the variable RCLONE_REMOTE (see SETUP.md).
+# Scheduled workflows only run from the default branch.
+
+on:
+  schedule:
+    - cron: "41 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: archive-health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RCLONE_BASE: ${{ vars.RCLONE_REMOTE }}
+      RCLONE_REMOTE: ${{ vars.RCLONE_REMOTE }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install rclone (pinned, checksum verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          RC_VER=1.68.2
+          zip="rclone-v${RC_VER}-linux-amd64.zip"
+          work="$(mktemp -d)"
+          curl -fsSL -o "$work/SHA256SUMS" "https://downloads.rclone.org/v${RC_VER}/SHA256SUMS"
+          curl -fsSL -o "$work/$zip" "https://downloads.rclone.org/v${RC_VER}/$zip"
+          (cd "$work" && grep " $zip\$" SHA256SUMS | sha256sum -c -)
+          unzip -q "$work/$zip" -d "$work"
+          mkdir -p "$RUNNER_TEMP/bin"
+          install -m 0755 "$work/rclone-v${RC_VER}-linux-amd64/rclone" "$RUNNER_TEMP/bin/rclone"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/rclone" version | head -n 1
+
+      - name: Configure rclone
+        shell: bash
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RCLONE_CONF" ]; then
+            echo "::error::Actions secret RCLONE_CONF is missing (see archive_repo/SETUP.md, step 6)."
+            exit 1
+          fi
+          if [ -z "$RCLONE_BASE" ] || [[ "$RCLONE_BASE" != *:* ]]; then
+            echo "::error::Actions variable RCLONE_REMOTE is missing or not of the form remote:path (e.g. gdrive:WeatherArchive)."
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$RCLONE_CONF" > "$RUNNER_TEMP/rclone.conf"
+          chmod 600 "$RUNNER_TEMP/rclone.conf"
+          export RCLONE_CONFIG="$RUNNER_TEMP/rclone.conf"  # this step; GITHUB_ENV only reaches later steps
+          echo "RCLONE_CONFIG=$RCLONE_CONFIG" >> "$GITHUB_ENV"
+          rclone mkdir "$RCLONE_BASE"
+          echo "rclone remote $RCLONE_BASE reachable"
+
+      - name: Check the archive
+        shell: bash
+        run: python3 tool/road_ice_bench/archive_health.py --remote "$RCLONE_REMOTE" --summary "$GITHUB_STEP_SUMMARY"
