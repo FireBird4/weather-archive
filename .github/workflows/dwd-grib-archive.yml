@@ -104,7 +104,7 @@ jobs:
           done
           echo "Restored $(find "$DIR/state" -type f | wc -l) state files and $(find "$DIR/meta" -type f | wc -l) meta files."
 
-      # each product is warn-only: a failing source never blocks the others or the upload
+      # a failing product turns the job red (failure mail) but never blocks the other products or the upload
       - name: Collect WarnMOS
         if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
         shell: bash
@@ -112,8 +112,9 @@ jobs:
           set +e
           "$RUNNER_TEMP/venv-grib/bin/python" tool/road_ice_bench/dwd_grib_archive.py --product warnmos --out-dir "$DIR" --max-minutes 40 2>&1 | tee "$RUNNER_TEMP/warnmos.log"
           rc=${PIPESTATUS[0]}
-          [ "$rc" = 0 ] || echo "::warning::WarnMOS collector exit code $rc"
-          exit 0
+          if [ "$rc" = 3 ]; then echo "Another run holds the lock; nothing to do."; exit 0; fi
+          [ "$rc" = 0 ] || echo "::error::WarnMOS collector exit code $rc"
+          exit "$rc"
 
       # Raw files go to Drive right after each product step (--ignore-existing), then the local copies are removed.
       # Warn-only; on failure they stay local for the final upload. State is not touched here.
@@ -139,8 +140,9 @@ jobs:
           set +e
           "$RUNNER_TEMP/venv-grib/bin/python" tool/road_ice_bench/dwd_grib_archive.py --product health --out-dir "$DIR" --max-minutes 20 2>&1 | tee "$RUNNER_TEMP/health.log"
           rc=${PIPESTATUS[0]}
-          [ "$rc" = 0 ] || echo "::warning::health collector exit code $rc"
-          exit 0
+          if [ "$rc" = 3 ]; then echo "Another run holds the lock; nothing to do."; exit 0; fi
+          [ "$rc" = 0 ] || echo "::error::health collector exit code $rc"
+          exit "$rc"
 
       - name: Upload health raw (intermediate)
         if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
@@ -164,8 +166,9 @@ jobs:
           set +e
           "$RUNNER_TEMP/venv-grib/bin/python" tool/road_ice_bench/dwd_grib_archive.py --product rv --out-dir "$DIR" --max-minutes 40 2>&1 | tee "$RUNNER_TEMP/rv.log"
           rc=${PIPESTATUS[0]}
-          [ "$rc" = 0 ] || echo "::warning::RV collector exit code $rc"
-          exit 0
+          if [ "$rc" = 3 ]; then echo "Another run holds the lock; nothing to do."; exit 0; fi
+          [ "$rc" = 0 ] || echo "::error::RV collector exit code $rc"
+          exit "$rc"
 
       - name: Upload RV raw (intermediate)
         if: ${{ !cancelled() && steps.restore.outcome == 'success' }}

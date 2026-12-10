@@ -110,9 +110,9 @@ jobs:
           python3 tool/road_ice_bench/fetch_mosmix_archive.py --product S --out "$DIR" --max-minutes 75
           rc=$?
           if [ "$rc" != 0 ]; then
-            echo "::warning::MOSMIX_S archive failed (exit $rc); continuing."
+            echo "::error::MOSMIX_S archive failed (exit $rc); the job ends red, other steps and the upload still run."
           fi
-          exit 0
+          exit "$rc"
 
       # The raw hourly kmz (~36 MB each) are copied to Drive right after the collector and removed locally, so the
       # runner disk stays small. Warn-only: on failure the files stay local for the final upload. State is not touched.
@@ -145,10 +145,11 @@ jobs:
           rc=$?
           if [ "$rc" = 3 ]; then
             echo "Another extras run holds the lock; nothing to do."
+            exit 0
           elif [ "$rc" != 0 ]; then
-            echo "::warning::extra archive failed (exit $rc); continuing."
+            echo "::error::extra archive failed (exit $rc); the job ends red, the upload still runs."
           fi
-          exit 0
+          exit "$rc"
 
       # Data first (immutable files, never overwritten), then meta, state LAST and only if the data upload succeeded:
       # a failed upload leaves the state unchanged, so the next run collects the same data again.

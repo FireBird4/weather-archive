@@ -76,4 +76,6 @@ Every collector takes `--out` or `--out-dir` and stores its output below that fo
 3. Run the collectors. Each collector skips what it has already stored, using the files in its folder and the written
    index in `state/`. A fresh runner therefore never downloads or writes the same data twice.
 4. Upload new data files (never overwriting), then `meta/`, then `state/`. `state/` is uploaded last and only if the
-   data upload succeeded, so a failed run is collected again next time.
+   data upload succeeded, so a failed run is collected again next time. The ensemble GRIB job (up to 2 h) uploads
+   incrementally every 10 minutes (`tool/road_ice_bench/ens_grib_upload.sh`), so a timeout loses little.
+   Collector failures turn a job red, but the upload step still runs.

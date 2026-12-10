@@ -113,6 +113,17 @@ Actions tab.
 Scheduled runs happen only from the default branch (`main`). GitHub starts scheduled runs on a best-effort basis, so a
 run may start a few minutes late.
 
+## Dispatcher (optional, recommended)
+
+GitHub fires hourly crons only once or twice a day. The private project's Forgejo runs `archive-dispatch.yml` hourly
+and starts every archive workflow here through the API when it is idle and its last run is old enough.
+
+1. GitHub, Settings, Developer settings, Fine-grained personal access tokens, Generate new token. Resource owner: you;
+   repository access: only `weather-archive`; permission **Actions: Read and write** (nothing else). Choose an
+   expiry (put a reminder in your calendar; an expired token turns the dispatcher red).
+2. In Forgejo, repository, Settings, Actions, Secrets: add `GH_ARCHIVE_DISPATCH_TOKEN` with the token.
+3. Run the workflow **Archive dispatcher** once by hand and check the log.
+
 ## Reading the data
 
 On your PC:

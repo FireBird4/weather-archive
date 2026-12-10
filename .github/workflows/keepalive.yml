@@ -28,7 +28,7 @@ jobs:
             if gh api -X PUT "repos/$REPO/actions/workflows/$wf/enable" >/dev/null; then
               echo "enabled $wf"
             else
-              echo "::warning::could not enable $wf"
+              echo "::error::could not enable $wf"
               status=1
             fi
           done

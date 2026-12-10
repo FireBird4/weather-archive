@@ -6,7 +6,9 @@ name: Ensemble GRIB archive
 # See tool/road_ice_bench/ens_grib_archive.md, fetch_ens_grib.py and ens_grib_read.py. Output: data/ens_grib/,
 # partial state of unfinished runs in state/ens_grib/ (per-unit .npy files, resume across runs).
 # Runs on a GitHub-hosted runner. state/ and meta/ are restored from Google Drive first, the new data is uploaded
-# with rclone to $RCLONE_REMOTE/ens-grib/ (same layout as before).
+# with rclone to $RCLONE_REMOTE/ens-grib/ (same layout as before). Upload is incremental: a background loop runs
+# tool/road_ice_bench/ens_grib_upload.sh every 10 min while the collector runs (collector budget 120 min, job
+# timeout 200 min), and once more in the final step, so a cancel or timeout loses at most ~10 min of data.
 # Needs the secret RCLONE_CONF and the variable RCLONE_REMOTE (see SETUP.md).
 # Scheduled workflows only run from the default branch.
 
@@ -26,7 +28,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 170
+    timeout-minutes: 200
     env:
       DIR: ${{ github.workspace }}/../archive  # runner context is not allowed in job env
       RCLONE_BASE: ${{ vars.RCLONE_REMOTE }}
@@ -106,40 +108,48 @@ jobs:
           echo "Restored $(find "$DIR/state" -type f | wc -l) state files and $(find "$DIR/meta" -type f | wc -l) meta files."
 
       # exit 3 = another run holds the lock (nothing to do); 1 = some downloads failed (the partial result is still
-      # uploaded below, the job ends red)
+      # uploaded in the next step, the job ends red). The background loop uploads every 10 min (failures only warn).
       - name: Collect ensemble GRIB fields
         id: collect
         if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
         shell: bash
         run: |
           set +e
-          "$RUNNER_TEMP/ensgrib/bin/python" tool/road_ice_bench/fetch_ens_grib.py --out-dir "$DIR" --max-minutes 150 2>&1 | tee "$RUNNER_TEMP/ens_grib.log"
+          : > "$RUNNER_TEMP/upload_pass_ok"; : > "$RUNNER_TEMP/upload_pass_fail"
+          (
+            set -o pipefail
+            while true; do
+              sleep 600
+              echo "[upload-loop] pass start $(date -u +%H:%M:%S)"
+              if bash tool/road_ice_bench/ens_grib_upload.sh 2>&1 | sed 's/^/[upload-loop] /'; then
+                echo x >> "$RUNNER_TEMP/upload_pass_ok"
+              else
+                echo x >> "$RUNNER_TEMP/upload_pass_fail"
+                echo "::warning::periodic upload pass failed"
+              fi
+            done
+          ) &
+          loop=$!
+          "$RUNNER_TEMP/ensgrib/bin/python" tool/road_ice_bench/fetch_ens_grib.py --out-dir "$DIR" --max-minutes 120 2>&1 | tee "$RUNNER_TEMP/ens_grib.log"
           rc=${PIPESTATUS[0]}
+          # stop the loop; a pass that is running holds the flock, wait for it (the final step would block on it anyway)
+          kill "$loop" 2>/dev/null
+          wait "$loop" 2>/dev/null
+          flock "$RUNNER_TEMP/ens_grib_upload.lock" true
           set -e
+          # every periodic pass failed (and at least one ran): fail the job even if the collector was fine
+          if [ -s "$RUNNER_TEMP/upload_pass_fail" ] && [ ! -s "$RUNNER_TEMP/upload_pass_ok" ]; then
+            echo "::error::all periodic upload passes failed."
+            [ "$rc" = 3 ] || [ "$rc" = 0 ] && rc=1
+          fi
           if [ "$rc" = 3 ]; then
             echo "Another ensemble GRIB collector run holds the lock; nothing to do."
             exit 0
           fi
           exit "$rc"
 
-      # Data first (immutable files, never overwritten), then meta, state LAST and only if the data upload succeeded:
-      # a failed upload leaves the state unchanged, so the next run collects the same data again.
+      # Final pass (same script as the periodic one): data, meta, then the state snapshot.
       - name: Upload to Google Drive
         if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
         shell: bash
-        run: |
-          set -euo pipefail
-          excl=(--exclude "state/**" --exclude "meta/**" --exclude "**/*.tmp" --exclude "**/*.part")
-          echo "== data to upload (local, without state/ and meta/)"
-          rclone size "$DIR" "${excl[@]}"
-          echo "== copying data (new files only)"
-          rclone copy "$DIR" "$REMOTE" "${excl[@]}" --ignore-existing --transfers 8 --checkers 16 \
-            --drive-chunk-size 64M --stats-one-line
-          echo "== copying meta"
-          rclone copy "$DIR/meta" "$REMOTE/meta" --exclude "**/*.tmp" --exclude "**/*.part" --transfers 8 \
-            --stats-one-line
-          echo "== syncing state (last)"
-          rclone sync "$DIR/state" "$REMOTE/state" --exclude "**/*.tmp" --exclude "**/*.part" --transfers 8 \
-            --stats-one-line
-          echo "== done"
-          rclone size "$REMOTE" || true
+        run: bash tool/road_ice_bench/ens_grib_upload.sh

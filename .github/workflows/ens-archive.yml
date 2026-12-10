@@ -113,9 +113,9 @@ jobs:
           python3 tool/road_ice_bench/fetch_mosmix_archive.py --out "$DIR" --max-minutes 20
           rc=$?
           if [ "$rc" != 0 ]; then
-            echo "::warning::MOSMIX archive failed (exit $rc); continuing."
+            echo "::error::MOSMIX archive failed (exit $rc); the job ends red, other steps and the upload still run."
           fi
-          exit 0
+          exit "$rc"
 
       # The script forces IPv4 itself (Open-Meteo over IPv6 resets connections). Exit 5 = daily quota still
       # blocked after waiting: not fatal, partial data is still uploaded.
