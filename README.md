@@ -13,8 +13,10 @@ Each workflow writes to its own folder on Google Drive (`<RCLONE_REMOTE>/<job>/`
 | `extra-archive.yml` | hourly, :27 | `extra/` | MOSMIX_S hourly point forecasts; DWD sources swsmos, cap, konrad, health, text, snow4, dmo; MET Norway (metno) |
 | `dwd-grib-archive.yml` | hourly, :49 | `dwd-grib/` | Point values of DWD WarnMOS, health grids (UV, perceived temperature, sunshine), RV radar nowcast, plus a 200 km crop of the RV composite |
 | `ens-grib-archive.yml` | hourly, :07 (runs never overlap) | `ens-grib/` | Every run of ICON-D2-EPS, ICON-EU-EPS (DWD opendata) and CMC GEPS (MSC Datamart) as point series at fixed stations |
-| `ens-archive.yml` | daily, 06:17 and 13:43 | `ens-archive/` | Open-Meteo ensemble API (icon_d2_eps, icon_eu_eps) at fixed stations, and DWD MOSMIX_L (all 4 runs per day) |
+| `ens-archive.yml` | daily, 06:17 and 13:43 | `ens-archive/` | Open-Meteo ensemble API (icon_d2_eps, icon_eu_eps; ICON-EPS global is `icon-eps-archive.yml`) at fixed stations, and DWD MOSMIX_L (all 4 runs per day) |
+| `icon-eps-archive.yml` | daily, 07:23 and 15:11 | `icon-eps/` | Open-Meteo ensemble API, icon_global_eps (ICON-EPS global, 40 members) at fixed stations; its own job |
 | `road-archive.yml` | hourly, :41 | `road/` | DWD road-weather forecast tables (VHDL70, regions with a road station in HE, TH, BY, BW) and the quality-assured road-station observations (about 1,380 stations, rolling 24 h files) |
+| `dwd-geo-archive.yml` | hourly, :33 (polls for 50 min) | `dwd-geo/` | DWD GeoServer: Autowarn_Vorhersage and Gewitterzellen (NowCastMIX, GeoJSON deltas), Blitzdichte and all ICON-D2/EU-EPS ecwarn warning probability rasters (GeoTIFF as served); NOAA SWPC Kp forecast |
 | `archive-health.yml` | every 3 h, :41 | none (reads all) | Health check of the archive on Drive: turns red on stale, incomplete or collapsed data, see below |
 
 Upstream data sources expire quickly (for example the Open-Meteo ensemble API keeps only the last few days), which is
@@ -48,7 +50,8 @@ Read the data with rclone, for example `rclone copy gdrive:WeatherArchive/extra/
 The data belongs to the providers. Credit them when you publish or redistribute anything derived from it.
 
 - **Deutscher Wetterdienst (DWD), Open Data**: licence CC BY 4.0. Attribution: "Deutscher Wetterdienst (DWD), Open
-  Data". Used by all five workflows (opendata.dwd.de).
+  Data". Used by all DWD workflows (opendata.dwd.de, and maps.dwd.de GeoServer for `dwd-geo/`).
+- **NOAA Space Weather Prediction Center (SWPC)**: US government data, public domain. Attribution: "NOAA Space Weather Prediction Center". Used for the Kp forecast (`dwd-geo/`).
 - **MET Norway (Meteorologisk institutt)**, locationforecast API: CC BY 4.0 and NLOD 2.0 as stated by the provider.
   Attribution: "Meteorologisk institutt (MET Norway)". The collector sends a User-Agent with a contact URL, as the MET
   Norway terms require.

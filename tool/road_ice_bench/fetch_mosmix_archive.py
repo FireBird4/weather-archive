@@ -58,6 +58,7 @@ import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 import archive_index
@@ -263,6 +264,16 @@ S_LIST_URL = "https://opendata.dwd.de/weather/local_forecasts/mos/MOSMIX_S/all_s
 S_TIMEOUT = 120
 S_CLOSE_AFTER_H = 6   # a day is closed this many hours after its end (the 23 UTC run appears ~00:45)
 S_GIVE_UP_DAYS = 4    # older days are assembled even if a run could not be stored
+S_INCOMPLETE_GRACE_H = 3  # a broken kmz of a run younger than this is probably still being uploaded
+
+
+def s_valid_kmz(path):
+    """True if the file is a complete zip with exactly one member (guards against truncated downloads)."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            return len(z.namelist()) == 1 and z.testzip() is None
+    except (zipfile.BadZipFile, OSError, EOFError, zlib.error):
+        return False
 
 
 def s_list_runs():
@@ -427,6 +438,14 @@ def run_s(a, stations):
             tmp = os.path.join(tmpdir, key + ".kmz")
             try:
                 if not s_download(S_LIST_URL + runs[key], tmp):
+                    continue
+                if not s_valid_kmz(tmp):
+                    run_t = dt.datetime.strptime(key, "%Y%m%d%H").replace(tzinfo=dt.timezone.utc)
+                    if run_t + dt.timedelta(hours=S_INCOMPLETE_GRACE_H) > now:
+                        log("  run %s: kmz incomplete (still uploading?), retry next time" % key)
+                    else:
+                        fail += 1
+                        log("  run %s failed: invalid kmz (%d bytes)" % (key, os.path.getsize(tmp)))
                     continue
                 if raw:  # the downloaded bytes are kept unchanged (same file as parsed below)
                     archive_index.store_raw(out, IDX[0], "mosmix_s_raw", key[:8], "MOSMIX_S_%s_240.kmz" % key, tmp)

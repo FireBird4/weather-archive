@@ -2,8 +2,11 @@
 """Collect the Open-Meteo Ensemble API (what the app really requests) at the benchmark stations, daily in CI.
 
     py fetch_ens_archive.py --out DIR [--stations-file stations_bench100.json] [--max-minutes 30] [--check] [--no-wait]
+                         [--models icon_d2_eps,icon_eu_eps]
 
-Models: icon_d2_eps and icon_eu_eps only (the app's defaultEnsembleIds for Germany). ecmwf_ifs025_ensemble and
+Models: --models picks them (default icon_d2_eps,icon_eu_eps = the app's defaultEnsembleIds for Germany). The
+workflow ens-archive.yml runs the default; icon-eps-archive.yml runs --models icon_global_eps (its own job and quota
+slice; no other archive of the ICON-EPS global ensemble exists). ecmwf_ifs025_ensemble and
 ncep_gefs025 were dropped: permanent archives exist for them (AWS open data for ECMWF, dynamical.org for GEFS), so
 they are no longer collected from Open-Meteo. The full-resolution GRIB archive of ICON-D2-EPS, ICON-EU-EPS and
 CMC GEPS is fetch_ens_grib.py (no Open-Meteo).
@@ -13,6 +16,7 @@ Request = what the app sends for a station point (open_meteo_forecast_provider.d
 elevation=nan), the default cell selection (no cell_selection parameter), timezone GMT.
 Variables: temperature_2m, dew_point_2m (icon_d2_eps only; not offered by icon_eu_eps), precipitation, snowfall,
 wind_speed_10m, wind_gusts_10m, cloud_cover, pressure_msl.
+icon_global_eps (40 members): no wind_gusts_10m (all members null, probed 2026-12-10), so 7 variables.
 
 FINDING (probed 2026-12-07): the ensemble endpoint is NOT an archive. start_date back to ~3 months is accepted, but
 all members are null before roughly the last 3-5 days. The previous-runs and historical-forecast APIs hold no
@@ -23,6 +27,7 @@ Open-Meteo weight per call (the daily quota is counted in weight, see fetch.py):
     weight = locations * max(1, vars * members / 10 * max(1, days / 14))
     icon_d2_eps: 1 location, 8 vars, 20 members -> 16 per station-day; icon_eu_eps: 7 vars, 40 members -> 28
     => 44 per station-day, about 4,400 per day for 100 stations (the old 4 models were about 4x that).
+    icon_global_eps: 7 vars, 40 members -> 28 per station-day, about 2,800 per day for 100 stations.
 
 Output  DIR/ens_archive_app/<station>/<model>/<YYYY-MM-DD>.json.gz (one file per station, model and UTC day):
         {"station","model","day","grid":{...},"elevation_mode":"station","hourly":{"time":[24 hours],
@@ -31,7 +36,7 @@ The old DIR/ens_archive/ tree (nan elevation, ecmwf/gefs included) gets no more 
 ens_eval.dart (reads DIR/ens_archive/<station>/<model>/), migrate_ens_archive.py; both still need adapting.
 A day file is written only once COMPLETE (all 24 hours non-null for at least one precipitation member, and day < today
 UTC), so files are never rewritten and git commits are append-only. Existing days are skipped. Only the range the API
-still has is requested (from today-LOOKBACK, or the oldest missing day within it up to yesterday).
+still has is requested (from today-LOOKBACK[model]; 5 days, icon_global_eps 3 days, or the oldest missing day within it up to yesterday).
 Stops cleanly after --max-minutes. Quota: waits (1-call probe every 60 s) until the daily quota is back, bounded by
 --max-minutes; exit 5 if the quota still blocks.
 """
@@ -55,14 +60,18 @@ import fetch  # noqa: E402
 import archive_index  # noqa: E402
 
 API = "https://ensemble-api.open-meteo.com/v1/ensemble"
-MODELS = ["icon_d2_eps", "icon_eu_eps"]
+DEFAULT_MODELS = ["icon_d2_eps", "icon_eu_eps"]
 VARS = {
     "icon_d2_eps": ["temperature_2m", "dew_point_2m", "precipitation", "snowfall", "wind_speed_10m",
                     "wind_gusts_10m", "cloud_cover", "pressure_msl"],
     "icon_eu_eps": ["temperature_2m", "precipitation", "snowfall", "wind_speed_10m", "wind_gusts_10m",
                     "cloud_cover", "pressure_msl"],
+    # wind_gusts_10m is null for all members (probed 2026-12-10)
+    "icon_global_eps": ["temperature_2m", "dew_point_2m", "precipitation", "snowfall", "wind_speed_10m",
+                        "cloud_cover", "pressure_msl"],
 }
-LOOKBACK = 5  # days before today the API still holds (older is null)
+LOOKBACK = {"icon_global_eps": 3}  # days before today the API still holds (older is null); default below
+LOOKBACK_DEFAULT = 5
 _lock = threading.Lock()
 _deadline = [None]  # monotonic time after which no new request starts
 IDX = [None]  # archive_index.WrittenIndex of DIR/state/, set in main()
@@ -148,11 +157,12 @@ def quota_back():
 def plan(a, stations, today):
     """One request per (station, model) covering the oldest missing day within the lookback .. yesterday."""
     last = today - dt.timedelta(days=1)
-    first = today - dt.timedelta(days=LOOKBACK)
-    days = [first + dt.timedelta(days=i) for i in range((last - first).days + 1)]
+    first = today - dt.timedelta(days=min(LOOKBACK.get(m, LOOKBACK_DEFAULT) for m in a.models))
     jobs = []
     for st in stations:
-        for m in MODELS:
+        for m in a.models:
+            first_m = today - dt.timedelta(days=LOOKBACK.get(m, LOOKBACK_DEFAULT))
+            days = [first_m + dt.timedelta(days=i) for i in range((last - first_m).days + 1)]
             missing = [d for d in days if not stored(a.out, path_of(a.out, st["id"], m, d))]
             if missing:
                 jobs.append((st, m, missing[0], last, a.out, today))
@@ -163,7 +173,7 @@ def run_once(a, stations):
     today = dt.datetime.now(dt.timezone.utc).date()
     jobs, first, last = plan(a, stations, today)
     log("ens_archive: %d stations x %d models, window %s..%s, %d requests to do" %
-        (len(stations), len(MODELS), first, last, len(jobs)))
+        (len(stations), len(a.models), first, last, len(jobs)))
     if a.check or not jobs:
         return 0 if not jobs else 1
     from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -215,7 +225,12 @@ def main():
     ap.add_argument("--max-minutes", type=float, default=30)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--no-wait", action="store_true")
+    ap.add_argument("--models", default=",".join(DEFAULT_MODELS), help="comma list; known: " + ",".join(VARS))
     a = ap.parse_args()
+    a.models = [m.strip() for m in a.models.split(",") if m.strip()]
+    bad = [m for m in a.models if m not in VARS]
+    if bad or not a.models:
+        ap.error("unknown --models %s (known: %s)" % (bad, ",".join(VARS)))
     _deadline[0] = time.monotonic() + a.max_minutes * 60
     IDX[0] = archive_index.WrittenIndex(a.out, "ens_archive")
     stations = fetch.load_stations(a.stations_file)

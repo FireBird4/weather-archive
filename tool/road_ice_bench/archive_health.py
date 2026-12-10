@@ -53,6 +53,11 @@ MAX_AGE_H = {
         "health_raw": 36,         # daily, 24 h gap seen
         "rv_crop": None,          # one-off backfill (2026-12-08), no regular writes
     },
+    "dwd-geo": {
+        "ecwarn": 6, "kp": 6,     # hourly job: every ICON-(D2|EU)-EPS run (3 h / 6 h) and every Kp change
+        "lightning": 6,           # Blitzdichte raster, a file every 5 min
+        "autowarn": 720, "storm_cells": 720,   # 30 days: written only when new warnings / cells appear (may stay empty)
+    },
     "road": {
         "ens_forecasts": None,    # written once so far (2026-12-08); cadence unknown, not checked yet
     },
@@ -267,7 +272,7 @@ def check_job(rc, rep, now, job):
             last24 += f["size"]
     limits = MAX_AGE_H.get(job, {})
     for k, limit in limits.items():
-        if limit is not None and k not in newest:
+        if limit is not None and limit <= 24 * 8 and k not in newest:  # longer limits: legitimately empty
             rep.add("%s %s" % (job, k), FAIL, "no files in the last %s" % LIST_WINDOW)
     for k in sorted(newest):
         limit = limits.get(k, DEFAULT_MAX_AGE_H)
@@ -294,9 +299,12 @@ def run(rc, now):
     rep.guarded("ens_archive_app", lambda: check_daily(
         rep, "ens_archive_app", rc.lsjson("ens-archive/ens_archive_app"), now, ["icon_d2_eps", "icon_eu_eps"],
         APP_STATIONS_EXPECTED, False))
+    rep.guarded("icon_eps_archive", lambda: check_daily(
+        rep, "icon-eps ens_archive_app", rc.lsjson("icon-eps/ens_archive_app"), now, ["icon_global_eps"],
+        APP_STATIONS_EXPECTED, False))
     rep.guarded("mosmix_archive", lambda: check_daily(
         rep, "mosmix_archive", rc.lsjson("ens-archive/mosmix_archive"), now, [None], 0, True))
-    for job in ("extra", "dwd-grib", "road"):
+    for job in ("extra", "dwd-grib", "road", "dwd-geo"):
         rep.guarded(job, lambda job=job: check_job(rc, rep, now, job))
     return rep
 

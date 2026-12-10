@@ -1,0 +1,142 @@
+name: ICON-EPS archive
+
+# Daily collection of the Open-Meteo Ensemble API forecasts of icon_global_eps (ICON-EPS global, 40 members; the app
+# uses it in its blend, no other archive exists and the API keeps only the last ~3 days) at the benchmark stations,
+# see tool/road_ice_bench/README.md (fetch_ens_archive.py --models icon_global_eps). Its own job, so its Open-Meteo
+# quota use (~2,800 weight per day) and its failures stay separate from ens-archive.yml (icon_d2_eps, icon_eu_eps).
+# Written to icon-eps/ens_archive_app/<station>/icon_global_eps/<day>.json.gz, one file per station and UTC day.
+# Runs on a GitHub-hosted runner. state/ and meta/ are restored from Google Drive first, the new data is uploaded
+# with rclone to $RCLONE_REMOTE/icon-eps/.
+# Needs the secret RCLONE_CONF and the variable RCLONE_REMOTE (see SETUP.md).
+# Scheduled workflows only run from the default branch.
+
+on:
+  schedule:
+    - cron: "23 7 * * *" # daily 07:23 UTC
+    - cron: "11 15 * * *" # second slot in case GitHub skips the first; already written days are skipped
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: icon-eps
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DIR: ${{ github.workspace }}/../archive  # runner context is not allowed in job env
+      RCLONE_BASE: ${{ vars.RCLONE_REMOTE }}
+      REMOTE: ${{ vars.RCLONE_REMOTE }}/icon-eps
+      ARCHIVE_CONTACT_URL: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install system packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3 unzip ca-certificates
+
+      - name: Install rclone (pinned, checksum verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          RC_VER=1.68.2
+          zip="rclone-v${RC_VER}-linux-amd64.zip"
+          work="$(mktemp -d)"
+          curl -fsSL -o "$work/SHA256SUMS" "https://downloads.rclone.org/v${RC_VER}/SHA256SUMS"
+          curl -fsSL -o "$work/$zip" "https://downloads.rclone.org/v${RC_VER}/$zip"
+          (cd "$work" && grep " $zip\$" SHA256SUMS | sha256sum -c -)
+          unzip -q "$work/$zip" -d "$work"
+          mkdir -p "$RUNNER_TEMP/bin"
+          install -m 0755 "$work/rclone-v${RC_VER}-linux-amd64/rclone" "$RUNNER_TEMP/bin/rclone"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/rclone" version | head -n 1
+
+      - name: Configure rclone
+        shell: bash
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RCLONE_CONF" ]; then
+            echo "::error::Actions secret RCLONE_CONF is missing (see archive_repo/SETUP.md, step 6)."
+            exit 1
+          fi
+          if [ -z "$RCLONE_BASE" ] || [[ "$RCLONE_BASE" != *:* ]]; then
+            echo "::error::Actions variable RCLONE_REMOTE is missing or not of the form remote:path (e.g. gdrive:WeatherArchive)."
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$RCLONE_CONF" > "$RUNNER_TEMP/rclone.conf"
+          chmod 600 "$RUNNER_TEMP/rclone.conf"
+          export RCLONE_CONFIG="$RUNNER_TEMP/rclone.conf"  # this step; GITHUB_ENV only reaches later steps
+          echo "RCLONE_CONFIG=$RCLONE_CONFIG" >> "$GITHUB_ENV"
+          rclone mkdir "$RCLONE_BASE"
+          echo "rclone remote $RCLONE_BASE reachable"
+
+      - name: Restore state and meta from Google Drive
+        id: restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$DIR/state" "$DIR/meta"
+          for sub in state meta; do
+            set +e
+            rclone copy "$REMOTE/$sub" "$DIR/$sub" --transfers 8 --checkers 16
+            rc=$?
+            set -e
+            # exit 3 = directory not found: nothing stored yet (first run)
+            if [ "$rc" = 3 ]; then
+              echo "No $sub/ on Drive yet (first run)."
+            elif [ "$rc" != 0 ]; then
+              echo "::error::rclone copy of $sub/ failed (exit $rc)."
+              exit "$rc"
+            fi
+          done
+          echo "Restored $(find "$DIR/state" -type f | wc -l) state files and $(find "$DIR/meta" -type f | wc -l) meta files."
+
+      # The script forces IPv4 itself (Open-Meteo over IPv6 resets connections). Exit 5 = daily quota still
+      # blocked after waiting: not fatal, partial data is still uploaded.
+      - name: Fetch ICON-EPS global ensemble forecasts
+        id: fetch
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        shell: bash
+        run: |
+          set +e
+          python3 tool/road_ice_bench/fetch_ens_archive.py --out "$DIR" --models icon_global_eps --max-minutes 30
+          rc=$?
+          if [ "$rc" = 5 ]; then
+            echo "::warning::Open-Meteo quota blocked (exit 5); uploading the partial result."
+            exit 0
+          fi
+          exit "$rc"
+
+      # Data first (immutable files, never overwritten), then meta, state LAST and only if the data upload succeeded:
+      # a failed upload leaves the state unchanged, so the next run collects the same data again.
+      - name: Upload to Google Drive
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          excl=(--exclude "state/**" --exclude "meta/**" --exclude "**/*.tmp" --exclude "**/*.part")
+          echo "== data to upload (local, without state/ and meta/)"
+          rclone size "$DIR" "${excl[@]}"
+          echo "== copying data (new files only)"
+          rclone copy "$DIR" "$REMOTE" "${excl[@]}" --ignore-existing --transfers 8 --checkers 16 \
+            --drive-chunk-size 64M --stats-one-line
+          echo "== copying meta"
+          rclone copy "$DIR/meta" "$REMOTE/meta" --exclude "**/*.tmp" --exclude "**/*.part" --transfers 8 \
+            --stats-one-line
+          echo "== syncing state (last)"
+          rclone sync "$DIR/state" "$REMOTE/state" --exclude "**/*.tmp" --exclude "**/*.part" --transfers 8 \
+            --stats-one-line
+          echo "== done"
+          rclone size "$REMOTE" || true
