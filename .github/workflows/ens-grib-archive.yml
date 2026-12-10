@@ -7,8 +7,10 @@ name: Ensemble GRIB archive
 # partial state of unfinished runs in state/ens_grib/ (per-unit .npy files, resume across runs).
 # Runs on a GitHub-hosted runner. state/ and meta/ are restored from Google Drive first, the new data is uploaded
 # with rclone to $RCLONE_REMOTE/ens-grib/ (same layout as before). Upload is incremental: a background loop runs
-# tool/road_ice_bench/ens_grib_upload.sh every 10 min while the collector runs (collector budget 120 min, job
+# tool/road_ice_bench/ens_grib_upload.sh every 10 min while the collector runs (collector budget 150 min, job
 # timeout 200 min), and once more in the final step, so a cancel or timeout loses at most ~10 min of data.
+# The state of in-progress runs is uploaded as one .tar.zst per run (state/ens_grib/units_tar/), not as ~36k small
+# files (Drive handles only a few files/s); the restore step unpacks it.
 # Needs the secret RCLONE_CONF and the variable RCLONE_REMOTE (see SETUP.md).
 # Scheduled workflows only run from the default branch.
 
@@ -44,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3 python3-venv python3-pip unzip ca-certificates
+          sudo apt-get install -y --no-install-recommends python3 python3-venv python3-pip unzip ca-certificates zstd
           python3 -m venv "$RUNNER_TEMP/ensgrib"
           "$RUNNER_TEMP/ensgrib/bin/pip" install --quiet eccodes numpy
 
@@ -105,6 +107,16 @@ jobs:
               exit "$rc"
             fi
           done
+          # in-progress runs are stored as one archive per run; legacy per-file units were restored by the copy above
+          if [ -d "$DIR/state/ens_grib/units_tar" ]; then
+            mkdir -p "$DIR/state/ens_grib/units"
+            for f in "$DIR/state/ens_grib/units_tar"/*.tar.zst; do
+              [ -e "$f" ] || continue
+              zstd -dc "$f" | tar -C "$DIR/state/ens_grib/units" -xf -
+              rm -f "$f"
+            done
+            rmdir "$DIR/state/ens_grib/units_tar"
+          fi
           echo "Restored $(find "$DIR/state" -type f | wc -l) state files and $(find "$DIR/meta" -type f | wc -l) meta files."
 
       # exit 3 = another run holds the lock (nothing to do); 1 = some downloads failed (the partial result is still
@@ -130,7 +142,7 @@ jobs:
             done
           ) &
           loop=$!
-          "$RUNNER_TEMP/ensgrib/bin/python" tool/road_ice_bench/fetch_ens_grib.py --out-dir "$DIR" --max-minutes 120 2>&1 | tee "$RUNNER_TEMP/ens_grib.log"
+          "$RUNNER_TEMP/ensgrib/bin/python" tool/road_ice_bench/fetch_ens_grib.py --out-dir "$DIR" --max-minutes 150 2>&1 | tee "$RUNNER_TEMP/ens_grib.log"
           rc=${PIPESTATUS[0]}
           # stop the loop; a pass that is running holds the flock, wait for it (the final step would block on it anyway)
           kill "$loop" 2>/dev/null
