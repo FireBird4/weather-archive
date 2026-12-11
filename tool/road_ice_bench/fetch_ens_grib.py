@@ -206,13 +206,24 @@ def list_runs(model):
                 init = dt.datetime.strptime(m.group(1), "%Y-%m-%dT%H:%M").replace(tzinfo=UTC)
                 runs.append(Run(model, init, (DWD % cfg["dwd"], m.group(1))))
     else:
+        # one unreachable run folder must not drop the others; only a listing where every folder failed is an error
         today = dt.datetime.now(UTC).date()
+        tried, errors = 0, []
         for d in (today - dt.timedelta(days=1), today):
             for hh in ("00", "12"):
                 base = GEPS % (d.strftime("%Y%m%d"), hh)
-                if list_dir(base) is not None:
+                tried += 1
+                try:
+                    names = list_dir(base)
+                except RuntimeError as e:
+                    errors.append(e)
+                    log("%s: listing %s failed, skipping it: %r" % (model, base, e))
+                    continue
+                if names is not None:
                     init = dt.datetime(d.year, d.month, d.day, int(hh), tzinfo=UTC)
                     runs.append(Run(model, init, base))
+        if errors and len(errors) == tried:
+            raise errors[-1]
     return runs
 
 
