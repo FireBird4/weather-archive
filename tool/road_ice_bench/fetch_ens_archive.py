@@ -6,7 +6,13 @@
 
 Models: --models picks them (default icon_d2_eps,icon_eu_eps = the app's defaultEnsembleIds for Germany). The
 workflow ens-archive.yml runs the default; icon-eps-archive.yml runs --models icon_global_eps (its own job and quota
-slice; no other archive of the ICON-EPS global ensemble exists). ecmwf_ifs025_ensemble and
+slice; no other archive of the ICON-EPS global ensemble exists). Candidates for later app use (added 2026-12-18):
+ecmwf-eu-archive.yml runs ecmwf_ifs_europe_ensemble,ecmwf_aifs_europe_ensemble (FORWARD models, see FORWARD below) and
+ens-more-archive.yml runs ukmo_global_ensemble_20km. Probed and dropped as unlikely to be used: ukmo_uk_ensemble_2km
+(3 members, domain ends at ~10.5 E) and ncep_aigefs025 (AI GEFS; GEFS adds almost nothing over AIFS). Not collected because a
+permanent archive exists: Google WeatherNext 2 (64 members) and WeatherNext 3 on dynamical.org; the AI and regional
+deterministic candidates (dwd_aicon_global_native, ncep_aigfs025, chmi_aladin_seamless, dwd_icon_d2_ruc_native) are in
+the Open-Meteo Previous Runs / Historical Forecast APIs. ecmwf_ifs025_ensemble and
 ncep_gefs025 were dropped: permanent archives exist for them (AWS open data for ECMWF, dynamical.org for GEFS), so
 they are no longer collected from Open-Meteo. The full-resolution GRIB archive of ICON-D2-EPS, ICON-EU-EPS and
 CMC GEPS is fetch_ens_grib.py (no Open-Meteo).
@@ -28,12 +34,14 @@ Open-Meteo weight per call (the daily quota is counted in weight, see fetch.py):
     icon_d2_eps: 1 location, 8 vars, 20 members -> 16 per station-day; icon_eu_eps: 7 vars, 40 members -> 28
     => 44 per station-day, about 4,400 per day for 100 stations (the old 4 models were about 4x that).
     icon_global_eps: 7 vars, 40 members -> 28 per station-day, about 2,800 per day for 100 stations.
+    ecmwf_ifs_europe_ensemble 8 x 51 -> 41, ecmwf_aifs_europe_ensemble 7 x 51 -> 36: about 7,700 per day.
+    ukmo_global_ensemble_20km 10 x 18 -> 18: about 1,800.
 
 Output  DIR/ens_archive_app/<station>/<model>/<YYYY-MM-DD>.json.gz (one file per station, model and UTC day):
         {"station","model","day","grid":{...},"elevation_mode":"station","hourly":{"time":[24 hours],
          "temperature_2m":[...],"precipitation":[...],"precipitation_member01":[...], ...}}
 The old DIR/ens_archive/ tree (nan elevation, ecmwf/gefs included) gets no more writes. Readers of the old tree:
-ens_eval.dart (reads DIR/ens_archive/<station>/<model>/), migrate_ens_archive.py; both still need adapting.
+ens_eval.dart (reads DIR/ens_archive/<station>/<model>/); still needs adapting.
 A day file is written only once COMPLETE (all 24 hours non-null for at least one precipitation member, and day < today
 UTC), so files are never rewritten and git commits are append-only. Existing days are skipped. Only the range the API
 still has is requested (from today-LOOKBACK[model]; 5 days, icon_global_eps 3 days, or the oldest missing day within it up to yesterday).
@@ -69,9 +77,27 @@ VARS = {
     # wind_gusts_10m is null for all members (probed 2026-12-10)
     "icon_global_eps": ["temperature_2m", "dew_point_2m", "precipitation", "snowfall", "wind_speed_10m",
                         "cloud_cover", "pressure_msl"],
+    # Candidates for later app use (probed at Fulda 2026-12-18; variables that were null for all members left out).
+    # ECMWF IFS ENS 9 km Europe (O1280), 51 members, hourly to 90 h, 00z and 06z runs only.
+    "ecmwf_ifs_europe_ensemble": ["temperature_2m", "dew_point_2m", "precipitation", "snowfall", "wind_speed_10m",
+                                  "wind_gusts_10m", "cloud_cover", "pressure_msl"],
+    # ECMWF AIFS ENS on its native N320 grid (31 km, AI), 51 members, 6-hourly: no gusts
+    "ecmwf_aifs_europe_ensemble": ["temperature_2m", "dew_point_2m", "precipitation", "snowfall", "wind_speed_10m",
+                                   "cloud_cover", "pressure_msl"],
+    # UK Met Office MOGREPS-G (20 km, 18 members): has visibility and CAPE (fog, thunder)
+    "ukmo_global_ensemble_20km": ["temperature_2m", "dew_point_2m", "precipitation", "snowfall", "wind_speed_10m",
+                                  "wind_gusts_10m", "cloud_cover", "pressure_msl", "visibility", "cape"],
 }
-LOOKBACK = {"icon_global_eps": 3}  # days before today the API still holds (older is null); default below
+# days before today the API still holds (older is null; probed 2026-12-18); default below
+LOOKBACK = {"icon_global_eps": 3, "ukmo_global_ensemble_20km": 4}
 LOOKBACK_DEFAULT = 5
+# FORWARD models: the API holds no past day at all (the series starts today 00 UTC). One file per fetch day instead:
+# DIR/ens_archive_app/<station>/<model>/<today>.json.gz with every hour served from today 00 UTC on
+# (FORWARD_DAYS days of the run served at fetch time; Open-Meteo has no run metadata for these), plus "fetched_utc".
+FORWARD = {"ecmwf_ifs_europe_ensemble", "ecmwf_aifs_europe_ensemble"}
+FORWARD_DAYS = 5  # same Open-Meteo weight as 1 day (< 14 days); IFS turns 3-hourly at lead 90 h, which dates the run
+NO_DATA = "No data is available for this location"  # station outside a regional domain: skipped, not an error
+outside = set()  # (station, model) outside the model domain in this run
 _lock = threading.Lock()
 _deadline = [None]  # monotonic time after which no new request starts
 IDX = [None]  # archive_index.WrittenIndex of DIR/state/, set in main()
@@ -113,25 +139,61 @@ def complete_days(hourly, today):
     return res
 
 
-def write_day(out, sid, model, day, grid, hourly):
+def write_day(out, sid, model, day, grid, hourly, fetched_utc=None):
     p = path_of(out, sid, model, day)
     doc = {"station": sid, "model": model, "day": day.isoformat(), "grid": grid, "elevation_mode": "station",
            "hourly": hourly}
+    if fetched_utc:  # FORWARD model: the series starts at day 00 UTC and runs FORWARD_DAYS days
+        doc["fetched_utc"] = fetched_utc
     os.makedirs(os.path.dirname(p), exist_ok=True)
     fetch.atomic_write(p, gzip.compress(json.dumps(doc, separators=(",", ":")).encode(), 6))
 
 
+def forward_series(hourly, today):
+    """Hours from today 00 UTC up to the last hour with any non-null value; None unless all 24 hours of today have a
+    non-null temperature_2m member (a run that does not cover today yet)."""
+    keys = [k for k in hourly if k != "time"]
+    t0 = today.isoformat()
+    ii = [i for i, t in enumerate(hourly["time"]) if t[:10] >= t0]
+    tk = [k for k in keys if k.startswith("temperature_2m")]
+    day0 = [i for i in ii if hourly["time"][i][:10] == t0]
+    if len(day0) != 24 or not any(all(hourly[k][i] is not None for i in day0) for k in tk):
+        return None
+    ii = [i for i in ii if any(hourly[k][i] is not None for k in keys)]
+    ii = list(range(ii[0], ii[-1] + 1))
+    return {"time": [hourly["time"][i] for i in ii], **{k: [hourly[k][i] for i in ii] for k in keys}}
+
+
 def job(st, model, a, b, out, today):
-    q = {"latitude": round(st["lat"], 2), "longitude": round(st["lon"], 2),
-         "start_date": a.isoformat(), "end_date": b.isoformat(), "timezone": "GMT", "models": model,
+    q = {"latitude": round(st["lat"], 2), "longitude": round(st["lon"], 2), "timezone": "GMT", "models": model,
          "hourly": ",".join(VARS[model])}  # ISO times (the app asks unixtime; this archive keeps ISO strings)
+    if model in FORWARD:
+        q["forecast_days"] = FORWARD_DAYS
+    else:
+        q["start_date"], q["end_date"] = a.isoformat(), b.isoformat()
     if st.get("elevation") is not None:  # as the app: station elevation, rounded (downscaling)
         q["elevation"] = round(st["elevation"])
-    js = json.loads(fetch.http_get(API + "?" + urllib.parse.urlencode(q, safe=",")))
+    try:
+        js = json.loads(fetch.http_get(API + "?" + urllib.parse.urlencode(q, safe=",")))
+    except RuntimeError as e:
+        if NO_DATA in str(e) and not isinstance(e, fetch.QuotaExceeded):
+            with _lock:
+                outside.add((st["id"], model))
+            return 0
+        raise
     if "hourly" not in js:
         raise RuntimeError("no hourly in response for %s" % st["id"])
     grid = {"lat": js.get("latitude"), "lon": js.get("longitude"), "elevation_m": js.get("elevation")}
     n = 0
+    if model in FORWARD:
+        h = forward_series(js["hourly"], today)
+        p = path_of(out, st["id"], model, today)
+        if h is None or stored(out, p):
+            return 0
+        write_day(out, st["id"], model, today, grid, h,
+                  fetched_utc=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))
+        IDX[0].add(os.path.relpath(p, out))
+        return 1
     for d, h in complete_days(js["hourly"], today).items():
         p = path_of(out, st["id"], model, d)
         if not stored(out, p):  # never rewrite an existing day
@@ -157,10 +219,14 @@ def quota_back():
 def plan(a, stations, today):
     """One request per (station, model) covering the oldest missing day within the lookback .. yesterday."""
     last = today - dt.timedelta(days=1)
-    first = today - dt.timedelta(days=min(LOOKBACK.get(m, LOOKBACK_DEFAULT) for m in a.models))
+    first = today - dt.timedelta(days=max(0 if m in FORWARD else LOOKBACK.get(m, LOOKBACK_DEFAULT) for m in a.models))
     jobs = []
     for st in stations:
         for m in a.models:
+            if m in FORWARD:
+                if not stored(a.out, path_of(a.out, st["id"], m, today)):
+                    jobs.append((st, m, today, today, a.out, today))
+                continue
             first_m = today - dt.timedelta(days=LOOKBACK.get(m, LOOKBACK_DEFAULT))
             days = [first_m + dt.timedelta(days=i) for i in range((last - first_m).days + 1)]
             missing = [d for d in days if not stored(a.out, path_of(a.out, st["id"], m, d))]
@@ -210,6 +276,9 @@ def run_once(a, stations):
         if not pending or fetch.quota_hit or expired():
             break
     log("done %d of %d requests, %d day files written (%d HTTP)" % (done, len(jobs), files, fetch.n_requests))
+    if outside:
+        log("outside the model domain (skipped): %d station-model pairs, e.g. %s" % (
+            len(outside), ", ".join("%s/%s" % x for x in sorted(outside)[:5])))
     if expired():
         log("--max-minutes reached, stopping cleanly")
         return 0

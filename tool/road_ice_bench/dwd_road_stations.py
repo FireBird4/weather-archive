@@ -45,7 +45,7 @@ OBS_URL = BASE + "quality-assured/"
 META_URL = "https://www.dwd.de/DE/leistungen/opendata/help/stationen/sws_stations_xls.xlsx?__blob=publicationFile&v=11"
 DATA_ROOT = os.environ.get(
     "ROAD_ICE_BENCH_ROOT",
-    os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "WeatherEnsemble", "road_ice_bench"),
+    os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "SpreadCast", "road_ice_bench"),
 )
 DEFAULT_OUT = os.path.join(DATA_ROOT, "dataset", "road_stations")
 BUFR_META = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dwd_road_station_bufr.json")

@@ -23,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")),
-                    "WeatherEnsemble", "road_ice_bench")
+                    "SpreadCast", "road_ice_bench")
 RAW = os.path.join(ROOT, "raw")
 OUT = os.path.join(ROOT, "dataset")
 

@@ -82,7 +82,7 @@ import archive_index
 _gai = socket.getaddrinfo  # force IPv4 (IPv6 is flaky on CI runners)
 socket.getaddrinfo = lambda h, p, family=0, *a, **k: _gai(h, p, socket.AF_INET, *a, **k)
 
-UA = "WeatherEnsemble-archive/1.0 " + os.environ.get("ARCHIVE_CONTACT_URL", "github.com/WeatherEnsemble")
+UA = "SpreadCast-archive/1.0 " + os.environ.get("ARCHIVE_CONTACT_URL", "github.com/SpreadCast")
 GEO = "https://maps.dwd.de/geoserver/dwd/"
 OWS = GEO + "ows"
 SWPC_KP = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json"

@@ -42,9 +42,9 @@ socket.getaddrinfo = lambda h, p, family=0, *a, **k: _gai(h, p, socket.AF_INET, 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DWD = "https://opendata.dwd.de/"
-UA = "WeatherEnsemble-archive/1.0 (road-ice-bench collector)"
+UA = "SpreadCast-archive/1.0 (road-ice-bench collector)"
 # MET Norway asks for a contact URL in the User-Agent. Set by the workflow (repo URL); the fallback is a project string.
-UA_METNO = "WeatherEnsemble-archive/1.0 " + os.environ.get("ARCHIVE_CONTACT_URL", "github.com/WeatherEnsemble")
+UA_METNO = "SpreadCast-archive/1.0 " + os.environ.get("ARCHIVE_CONTACT_URL", "github.com/SpreadCast")
 WORKERS = 4
 TIMEOUT = 60
 RETRIES = 4

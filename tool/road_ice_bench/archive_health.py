@@ -302,6 +302,12 @@ def run(rc, now):
     rep.guarded("icon_eps_archive", lambda: check_daily(
         rep, "icon-eps ens_archive_app", rc.lsjson("icon-eps/ens_archive_app"), now, ["icon_global_eps"],
         APP_STATIONS_EXPECTED, False))
+    rep.guarded("ecmwf_eu_archive", lambda: check_daily(
+        rep, "ecmwf-eu ens_archive_app", rc.lsjson("ecmwf-eu/ens_archive_app"), now,
+        ["ecmwf_ifs_europe_ensemble", "ecmwf_aifs_europe_ensemble"], APP_STATIONS_EXPECTED, False))
+    rep.guarded("ens_more_archive", lambda: check_daily(
+        rep, "ens-more ens_archive_app", rc.lsjson("ens-more/ens_archive_app"), now, ["ukmo_global_ensemble_20km"],
+        APP_STATIONS_EXPECTED, False))
     rep.guarded("mosmix_archive", lambda: check_daily(
         rep, "mosmix_archive", rc.lsjson("ens-archive/mosmix_archive"), now, [None], 0, True))
     for job in ("extra", "dwd-grib", "road", "dwd-geo"):

@@ -35,7 +35,7 @@ import archive_index  # noqa: E402  (WrittenIndex: fresh CI runner, see archive_
 BASE = "https://opendata.dwd.de/weather/text_forecasts/tables/"
 DATA_ROOT = os.environ.get(
     "ROAD_ICE_BENCH_ROOT",
-    os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "WeatherEnsemble", "road_ice_bench"),
+    os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "SpreadCast", "road_ice_bench"),
 )
 RAW_DIR = os.path.join(DATA_ROOT, "raw", "dwd_road_tables")
 DS_DIR = os.path.join(DATA_ROOT, "dataset")
