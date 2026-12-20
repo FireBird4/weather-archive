@@ -91,9 +91,9 @@ VARS = {
 # days before today the API still holds (older is null; probed 2026-12-18); default below
 LOOKBACK = {"icon_global_eps": 3, "ukmo_global_ensemble_20km": 4}
 LOOKBACK_DEFAULT = 5
-# FORWARD models: the API holds no past day at all (the series starts today 00 UTC). One file per fetch day instead:
-# DIR/ens_archive_app/<station>/<model>/<today>.json.gz with every hour served from today 00 UTC on
-# (FORWARD_DAYS days of the run served at fetch time; Open-Meteo has no run metadata for these), plus "fetched_utc".
+# FORWARD models: the API holds no past day and serves only the newest run, starting at its init hour (06z run:
+# today 00-05 UTC null; seen 2026-12-20). One file per fetch day instead: DIR/ens_archive_app/<station>/<model>/
+# <today>.json.gz with every hour of the served run from its init on, plus "fetched_utc" and "init_utc" (first hour).
 FORWARD = {"ecmwf_ifs_europe_ensemble", "ecmwf_aifs_europe_ensemble"}
 FORWARD_DAYS = 5  # same Open-Meteo weight as 1 day (< 14 days); IFS turns 3-hourly at lead 90 h, which dates the run
 NO_DATA = "No data is available for this location"  # station outside a regional domain: skipped, not an error
@@ -143,23 +143,27 @@ def write_day(out, sid, model, day, grid, hourly, fetched_utc=None):
     p = path_of(out, sid, model, day)
     doc = {"station": sid, "model": model, "day": day.isoformat(), "grid": grid, "elevation_mode": "station",
            "hourly": hourly}
-    if fetched_utc:  # FORWARD model: the series starts at day 00 UTC and runs FORWARD_DAYS days
+    if fetched_utc:  # FORWARD model: the series starts at the served run's init (first hour) on day
         doc["fetched_utc"] = fetched_utc
+        doc["init_utc"] = hourly["time"][0] + "Z"
     os.makedirs(os.path.dirname(p), exist_ok=True)
     fetch.atomic_write(p, gzip.compress(json.dumps(doc, separators=(",", ":")).encode(), 6))
 
 
 def forward_series(hourly, today):
-    """Hours from today 00 UTC up to the last hour with any non-null value; None unless all 24 hours of today have a
-    non-null temperature_2m member (a run that does not cover today yet)."""
+    """Hours of the served run from its first non-null hour (= its init time, today UTC) up to the last hour with any
+    non-null value. The API serves only the newest run and drops hours before its init (06z run: 00-05 UTC null), so
+    the first non-null hour dates the run. None unless that hour is today and every hour from it to today 23 UTC has a
+    non-null temperature_2m member."""
     keys = [k for k in hourly if k != "time"]
     t0 = today.isoformat()
-    ii = [i for i, t in enumerate(hourly["time"]) if t[:10] >= t0]
     tk = [k for k in keys if k.startswith("temperature_2m")]
-    day0 = [i for i in ii if hourly["time"][i][:10] == t0]
-    if len(day0) != 24 or not any(all(hourly[k][i] is not None for i in day0) for k in tk):
+    ii = [i for i, t in enumerate(hourly["time"]) if t[:10] >= t0 and any(hourly[k][i] is not None for k in keys)]
+    if not ii or hourly["time"][ii[0]][:10] != t0:
         return None
-    ii = [i for i in ii if any(hourly[k][i] is not None for k in keys)]
+    rest = [i for i in range(ii[0], len(hourly["time"])) if hourly["time"][i][:10] == t0]
+    if len(rest) != 24 - int(hourly["time"][ii[0]][11:13]) or             not any(all(hourly[k][i] is not None for i in rest) for k in tk):
+        return None
     ii = list(range(ii[0], ii[-1] + 1))
     return {"time": [hourly["time"][i] for i in ii], **{k: [hourly[k][i] for i in ii] for k in keys}}
 

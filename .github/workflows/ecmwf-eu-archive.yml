@@ -3,7 +3,7 @@ name: ECMWF Europe ensemble archive
 # Daily collection of the Open-Meteo Ensemble API forecasts of ecmwf_ifs_europe_ensemble (IFS ENS 9 km, 51 members,
 # hourly to 90 h) and ecmwf_aifs_europe_ensemble (AIFS ENS native N320, AI, 51 members) at the benchmark stations:
 # candidates for the app, archived so they can be benchmarked later (see tool/road_ice_bench/README.md).
-# The API keeps NO past day for these two models (the series starts today 00 UTC), so fetch_ens_archive.py stores one
+# The API keeps NO past day for these two models (only the newest run, from its init hour), so fetch_ens_archive.py stores one
 # file per fetch day covering 5 days from today 00 UTC (FORWARD models): icon-eps-style daily day files are impossible.
 # Fixed morning slots only (00z run served; the 06z run may replace it in the afternoon), so this workflow is NOT in
 # the archive dispatcher: a dispatched run at a drifting hour would change the lead times. Missed days stay missing.
