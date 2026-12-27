@@ -5,7 +5,7 @@ name: DWD GeoServer archive
 # rasters (GeoTIFF as served), plus the NOAA SWPC Kp forecast. See tool/road_ice_bench/fetch_dwd_geo_archive.py.
 # One invocation polls for 50 min (storm cells and lightning every 5 min, Autowarn and ecwarn every 15 min), hourly cron.
 # state/ and meta/ are restored from Google Drive first, the new data is uploaded with rclone to $RCLONE_REMOTE/dwd-geo/.
-# A collector failure turns the job red; the upload still runs.
+# A collector failure turns the job red (DWD server errors only after 3 h without a success); the upload still runs.
 # Needs the secret RCLONE_CONF and the variable RCLONE_REMOTE (see SETUP.md).
 # Scheduled workflows only run from the default branch.
 

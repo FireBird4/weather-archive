@@ -54,12 +54,17 @@ so "no cells" is recorded without a file every 5 min. The delta approach also ca
 server keeps 2 weeks). Raster steps that are missing (job outage) are fetched later as long as the server still has them
 (ecwarn: while the run is online; Blitzdichte: up to 24 h back).
 
-STATE: DIR/state/dwd_geo.json (cursors, hashes, finished ecwarn runs) and the written-index state/written_dwd_geo.txt
+An ecwarn run counts as finished only without errors and without unexpected absent steps (ECWARN_ABSENT_OK). Until then
+every poll asks for the missing steps again; a run that leaves the server with gaps turns the job red once.
+
+STATE: DIR/state/dwd_geo.json (cursors, hashes, finished and open ecwarn runs) and the written-index state/written_dwd_geo.txt
 (a fresh CI runner has no data files, see archive_index.py). Files are write-once, written via .part and renamed.
 
 SCHEDULE inside one invocation (--poll-seconds P, default 300): Gewitterzellen and Blitzdichte every P, Autowarn and ecwarn
-every 3P (15 min), Kp once at the start. Loops until --max-minutes (default 50). Exit 1 if a product failed: its last
-attempt failed or it never succeeded (a transient error that the next poll recovered is only logged).
+every 3P (15 min; ecwarn again after 150 s if the poll failed), Kp once at the start. Loops until --max-minutes (default
+50). Exit 1 if a product's last attempt failed for another reason than the server, if it had server errors only but no
+success for RED_AFTER (3 h, counted across job runs in the state; before that a ::warning::), or if an ecwarn run was
+lost with gaps.
 """
 import argparse
 import datetime as dt
@@ -90,14 +95,20 @@ SWPC_3D = "https://services.swpc.noaa.gov/text/3-day-forecast.txt"
 TIMEOUT = 120
 RETRIES = 4
 ECWARN_LEAD_H = {"icon-d2-eps": 48, "icon-eu-eps": 120}  # last hourly step of a run (fallback: from the time dimension)
+# Steps of R+0 .. R+lead that a complete run never has (measured 2026-12: D2 hourly without gaps, EU 90 of 121 steps).
+# More absent steps mean the server does not serve the whole run yet: it stays open and is asked again.
+ECWARN_ABSENT_OK = {"icon-d2-eps": 0, "icon-eu-eps": 31}
 BLITZ_STEP = dt.timedelta(minutes=5)
 BLITZ_MAX_BACKFILL = 288  # steps (24 h) per poll
 WORKERS = 4
+ECWARN_RETRY_S = 150  # wait after a failed ecwarn poll (the server's bad phases last minutes)
+RED_AFTER = dt.timedelta(hours=3)  # server errors turn the job red only after this time without a success
 KEEP_RUNS_DAYS = 10  # finished-run memory
 
 _deadline = [None]
 IDX = [None]
 STATE = {}
+LOST = []  # ecwarn runs that left the server with steps still missing: the job ends red once per run
 _state_lock = threading.RLock()
 OUT = [None]
 ECWARN_MAX_RUNS = 0  # test flag: only the newest N runs per layer
@@ -115,8 +126,12 @@ class Absent(Exception):
     """The server answered 4xx / a ServiceException: this step does not exist (yet)."""
 
 
+class ServerTrouble(RuntimeError):
+    """Network error, 5xx or incomplete metadata after all retries: usually gone some minutes later."""
+
+
 def http_get(url):
-    """Body bytes (gunzipped). Retries network errors and 5xx; 4xx raises Absent; anything else RuntimeError."""
+    """Body bytes (gunzipped). Retries network errors and 5xx, then raises ServerTrouble; 4xx raises Absent."""
     last = None
     for i in range(RETRIES):
         try:
@@ -133,7 +148,7 @@ def http_get(url):
         except Exception as e:  # network errors, timeouts, truncated gzip
             last = e
         time.sleep(3 * (i + 1))
-    raise RuntimeError("GET %s failed: %r" % (url[:150], last))
+    raise ServerTrouble("GET %s failed: %r" % (url[:150], last))
 
 
 def gz(raw):
@@ -292,7 +307,7 @@ def layer_dims(layer):
     dims = {m.group(1).lower(): m.group(2).strip()
             for m in re.finditer(r'<Dimension[^>]*name="(\w+)"[^>]*>([^<]*)</Dimension>', xml)}
     if "time" not in dims:
-        raise RuntimeError("%s: no time dimension in capabilities" % layer)
+        raise ServerTrouble("%s: no time dimension in capabilities" % layer)
     t = dims["time"]
     if "/" in t:
         a, b, step = t.split(",")[-1].split("/")  # last range of a list
@@ -376,17 +391,29 @@ def lead_hours(layer, tend, newest_ref):
     return int((tend - newest_ref).total_seconds() // 3600)
 
 
+def absent_ok(layer):
+    """Absent steps of a complete run; None = unknown model, any number is accepted."""
+    return next((v for k, v in ECWARN_ABSENT_OK.items() if layer.startswith(k)), None)
+
+
 def poll_ecwarn():
     with _state_lock:
         done = STATE.setdefault("ecwarn_done", {})
+        open_runs = STATE.setdefault("ecwarn_open", {})  # layer -> runs begun but not complete
     errors = []
+    hard = False  # an error that is not the server's
     for layer in ecwarn_layers():
         try:
             (_, tend, _), refs = layer_dims(layer)
             if not refs:
-                raise RuntimeError("no REFERENCE_TIME values")
+                raise ServerTrouble("no REFERENCE_TIME values")
             lead = lead_hours(layer, tend, refs[-1])
             finished = set(done.get(layer, []))
+            pending = set(open_runs.get(layer, []))
+            for key in sorted(k for k in pending if k < refs[0].strftime("%Y%m%dT%H")):
+                pending.discard(key)
+                LOST.append("%s %s" % (layer, key))
+                log("::error::ecwarn %s run %s left the server with steps missing" % (layer, key))
             for ref in (refs[-ECWARN_MAX_RUNS:] if ECWARN_MAX_RUNS else refs):
                 key = ref.strftime("%Y%m%dT%H")
                 if key in finished or expired():
@@ -401,27 +428,38 @@ def poll_ecwarn():
                 if not complete and newest:
                     log("ecwarn %s run %s: not complete yet (step +%dh missing)" % (layer, key, lead))
                     continue
-                n, absent, err = fetch_run(layer, ref, lead)
+                n, absent, err, hard_err = fetch_run(layer, ref, lead)
                 log("ecwarn %s run %s: %d new files, %d steps absent%s" % (layer, key, n, absent,
                                                                            ", %d errors" % err if err else ""))
+                ok = absent_ok(layer)
+                gap = ok is not None and absent > ok
                 if err:
+                    hard = hard or hard_err > 0
                     errors.append("%s %s: %d errors" % (layer, key, err))
-                elif not expired():
+                elif gap:
+                    log("::warning::ecwarn %s run %s: %d steps absent, expected %d; run stays open" % (
+                        layer, key, absent, ok))
+                if err or gap or expired():
+                    pending.add(key)
+                else:
+                    pending.discard(key)
                     finished.add(key)
             cutoff = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=KEEP_RUNS_DAYS)).strftime("%Y%m%dT%H")
             with _state_lock:
                 done[layer] = sorted(k for k in finished if k >= cutoff)
+                open_runs[layer] = sorted(pending)
             save_state()
         except Exception as e:
+            hard = hard or not isinstance(e, ServerTrouble)
             errors.append("%s: %r" % (layer, e))
             log("ecwarn %s failed: %r" % (layer, e))
     if errors:
-        raise RuntimeError("; ".join(errors)[:300])
+        raise (RuntimeError if hard else ServerTrouble)("; ".join(errors)[:300])
 
 
 def fetch_run(layer, ref, lead):
     rk = ref.strftime("%Y%m%dT%H")
-    cnt = {"n": 0, "absent": 0, "err": 0}
+    cnt = {"n": 0, "absent": 0, "err": 0, "hard": 0}
     lock = threading.Lock()
 
     def one(h):
@@ -442,10 +480,11 @@ def fetch_run(layer, ref, lead):
         except Exception as e:
             with lock:
                 cnt["err"] += 1
+                cnt["hard"] += not isinstance(e, ServerTrouble)
             log("  ecwarn %s %s +%dh: %r" % (layer, rk, h, e))
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
         list(ex.map(one, range(lead + 1)))
-    return cnt["n"], cnt["absent"], cnt["err"]
+    return cnt["n"], cnt["absent"], cnt["err"], cnt["hard"]
 
 
 # ---------------------------------------------------------------- Kp
@@ -454,6 +493,7 @@ def poll_kp():
     with _state_lock:
         hashes = STATE.setdefault("kp_sha", {})
     errors = []
+    hard = False
     for name, url, prefix, ext, check in (
             ("json", SWPC_KP, "kp_forecast", ".json.gz", lambda b: isinstance(json.loads(b), list)),
             ("text", SWPC_3D, "three_day", ".txt.gz", lambda b: len(b) > 100)):
@@ -472,13 +512,33 @@ def poll_kp():
             save_state()
             log("kp %s: changed -> %s" % (name, os.path.relpath(p, OUT[0])))
         except Exception as e:
+            hard = hard or not isinstance(e, ServerTrouble)
             errors.append("%s: %r" % (name, e))
             log("kp %s failed: %r" % (name, e))
     if errors:
-        raise RuntimeError("; ".join(errors))
+        raise (RuntimeError if hard else ServerTrouble)("; ".join(errors))
 
 
 # ---------------------------------------------------------------- main loop
+def red_products(status, now):
+    """Products that turn the job red. status: True ok, "server" = ServerTrouble, False = other error, None = the first
+    attempt did not end in time (slow server). Keeps STATE["trouble_since"] (product -> first job run without success)."""
+    red = []
+    with _state_lock:
+        since = STATE.setdefault("trouble_since", {})
+        for k, v in status.items():
+            if v is True:
+                since.pop(k, None)
+                continue
+            t = utc(since.setdefault(k, iso(now)))
+            if v is False or now - t >= RED_AFTER:
+                red.append(k)
+            else:
+                log("::warning::%s: server trouble since %s, retried in the next run" % (k, iso(t)))
+    save_state()
+    return red
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -503,7 +563,7 @@ def main():
         "lightning": [poll_lightning, p, 0.0],
         "autowarn": [poll_autowarn, 3 * p, 0.0],
     }
-    status = {k: None for k in list(tasks) + ["ecwarn"]}  # None never ran, True last ok, False last failed
+    status = {k: None for k in list(tasks) + ["ecwarn"]}  # last attempt, values see red_products
     log("dwd-geo archive: out=%s poll=%ds max=%.0f min contact=%s" % (a.out, p, a.max_minutes, UA.split(" ", 1)[1]))
 
     def run_task(k, fn):
@@ -511,13 +571,13 @@ def main():
             fn()
             status[k] = True
         except Exception as e:
-            status[k] = False
+            status[k] = "server" if isinstance(e, ServerTrouble) else False
             log("PRODUCT %s FAILED: %r" % (k, e))
 
     def ecwarn_loop():
         while not expired():
             run_task("ecwarn", poll_ecwarn)
-            end = time.monotonic() + 3 * p
+            end = time.monotonic() + (3 * p if status["ecwarn"] is True else min(ECWARN_RETRY_S, 3 * p))
             while time.monotonic() < end and not expired():
                 time.sleep(min(1.0, max(0.0, end - time.monotonic())))
     th = threading.Thread(target=ecwarn_loop, daemon=True)
@@ -539,9 +599,11 @@ def main():
         time.sleep(1)
     th.join(timeout=180)  # in-flight requests finish; no new ones start after the deadline
     IDX[0].prune()
-    bad = [k for k, v in status.items() if v is not True]
-    log("done: %s" % ", ".join("%s=%s" % (k, {True: "ok", False: "FAILED", None: "never ran"}[v]) for k, v in status.items()))
-    return 1 if bad else 0
+    bad = red_products(status, dt.datetime.now(dt.timezone.utc))
+    log("done: %s" % ", ".join("%s=%s" % (k, {True: "ok", False: "FAILED", "server": "SERVER TROUBLE", None: "never ended"}[v]) for k, v in status.items()))
+    if LOST:
+        log("ecwarn runs lost with gaps: %s" % ", ".join(LOST))
+    return 1 if bad or LOST else 0
 
 
 if __name__ == "__main__":
