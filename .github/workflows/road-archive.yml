@@ -2,7 +2,8 @@ name: Road archive
 
 # Scheduled collection of the DWD road-weather data (see tool/road_ice_bench/dwd_road_tables.md and
 # dwd_road_stations.md): (1) the regional road-weather forecast tables (VHDL70, ~3 days retention at
-# opendata.dwd.de) and (2) the quality-assured road-station observations (rolling ~24 h files).
+# opendata.dwd.de), (2) the quality-assured road-station observations (rolling ~24 h files) and (3) the raw SWIS
+# reports with the measured road state (BUFR, kept ~48 h, stored undecoded; see dwd_road_state.md).
 # state/ and meta/ are restored from Google Drive first, plus the run folders of the last 3 UTC days (the
 # collectors dedupe new rows against the stored files of those days). New data is uploaded with rclone to
 # $RCLONE_REMOTE/road/ (same layout as before), then meta/, then state/ LAST.
@@ -158,6 +159,22 @@ jobs:
           set -e
           if [ "$rc" = 3 ]; then
             echo "Another road station run holds the lock; nothing to do."
+            exit 0
+          fi
+          exit "$rc"
+
+      # last collector: it stops by itself after 12 min (first run, long outage) and the next run takes the rest
+      - name: Collect raw road state reports
+        id: road_state
+        if: ${{ !cancelled() && steps.recent.outcome == 'success' }}
+        shell: bash
+        run: |
+          set +e
+          python3 tool/road_ice_bench/dwd_road_state.py --out-dir "$DIR"
+          rc=$?
+          set -e
+          if [ "$rc" = 3 ]; then
+            echo "Another road state run holds the lock; nothing to do."
             exit 0
           fi
           exit "$rc"

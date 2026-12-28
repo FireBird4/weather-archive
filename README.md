@@ -17,7 +17,7 @@ Each workflow writes to its own folder on Google Drive (`<RCLONE_REMOTE>/<job>/`
 | `icon-eps-archive.yml` | daily, 07:23 and 15:11 | `icon-eps/` | Open-Meteo ensemble API, icon_global_eps (ICON-EPS global, 40 members) at fixed stations; its own job |
 | `ecmwf-eu-archive.yml` | daily, 07:47, 08:53, 10:17, 11:41 (not dispatched) | `ecmwf-eu/` | Open-Meteo ensemble API, ecmwf_ifs_europe_ensemble (IFS ENS 9 km) and ecmwf_aifs_europe_ensemble (AIFS ENS N320): one file per fetch day, newest run from its init hour, 5 days (the API keeps no past day) |
 | `ens-more-archive.yml` | daily, 08:13 and 16:05 | `ens-more/` | Open-Meteo ensemble API, ukmo_global_ensemble_20km (MOGREPS-G, 18 members) |
-| `road-archive.yml` | hourly, :41 | `road/` | DWD road-weather forecast tables (VHDL70, regions with a road station in HE, TH, BY, BW) and the quality-assured road-station observations (about 1,380 stations, rolling 24 h files) |
+| `road-archive.yml` | hourly, :41 | `road/` | DWD road-weather forecast tables (VHDL70, regions with a road station in HE, TH, BY, BW), the quality-assured road-station observations (about 1,380 stations, rolling 24 h files) and the raw reports with the road state (BUFR, about 1,290 stations) |
 | `dwd-geo-archive.yml` | hourly, :33 (polls for 50 min) | `dwd-geo/` | DWD GeoServer: Autowarn_Vorhersage and Gewitterzellen (NowCastMIX, GeoJSON deltas), Blitzdichte and all ICON-D2/EU-EPS ecwarn warning probability rasters (GeoTIFF as served); NOAA SWPC Kp forecast |
 | `archive-health.yml` | every 3 h, :41 | none (reads all) | Health check of the archive on Drive: turns red on stale, incomplete or collapsed data, see below |
 
@@ -40,7 +40,8 @@ Inside each job folder:
 - `data/`, `ens_archive_app/`, `mosmix_archive/`, `mosmix_s_archive/`, `data/ens_grib/` and similar: the archived
   output, one file per source run, station and day. Files are written once and never overwritten. The road job keeps
   its tables in `road/data/YYYY/MM/DD/` (one file per run, DD = run date) and its station observations in
-  `road/data/road_stations/YYYY/MM/DD/`.
+  `road/data/road_stations/YYYY/MM/DD/`. The raw 15-minute reports with the measured road state (BUFR, kept about
+  48 h by DWD) are in `road/data/road_state/YYYY/MM/DD/`, one `.tar.xz` of undecoded files per run.
 - `meta/`: station lists, grid and parameter metadata, merged by the collectors.
 - `state/`: bookkeeping that lets the next run continue (seen-file lists, partial runs, written-file index). Each run
   restores `state/` and `meta/` from Drive before collecting, and uploads them afterwards.
