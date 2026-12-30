@@ -26,12 +26,16 @@ why they are collected on a schedule.
 
 ## Health check
 
-`archive-health.yml` runs `tool/road_ice_bench/archive_health.py` (rclone listings only, no downloads) and fails the job
-(failure mail) on a FAIL; WARNs only appear in the job summary. Checks: ens-grib newest init per model (D2 9 h, EU 15 h,
+Only this workflow (and Keepalive) sends failure mails. The collectors use `continue-on-error`: a failed job shows red
+inside a green run, because the next run catches up.
+
+`archive-health.yml` runs `tool/road_ice_bench/archive_health.py` (rclone listings only, no data downloads) and fails the
+job on a new FAIL. A problem that can still be fixed is reported again after 24 h, a lost day or run only once (list of
+reported problems: `health/alerted.json` on Drive). WARNs only appear in the job summary. Checks: ens-grib newest init per model (D2 9 h, EU 15 h,
 GEPS 24 h), ens-grib completeness (every init 12-36 h ago has points and box), empty or tiny files, state file younger
 than 6 h; ens_archive_app and mosmix_archive: yesterday's file per station (below 95 % FAIL, below 100 % WARN) and size
-against the median; extra, dwd-grib and road: newest file per product folder (default 30 h) and the last 24 h volume
-against the median day (below 30 % FAIL). Thresholds and reasons are constants at the top of the script.
+against the median; extra, dwd-grib and road: newest file per product folder (8-48 h, by product) and the last 24 h volume
+against the median day (below 30 % FAIL); dwd-geo: every ecwarn run 24-48 h ago has its files. Thresholds and reasons are constants at the top of the script.
 
 ## Layout on Google Drive
 

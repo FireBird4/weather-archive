@@ -24,6 +24,8 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
+    # a failed run is retried by the next one: no failure mail from here, archive-health.yml alarms on real gaps
+    continue-on-error: true
     timeout-minutes: 180
     env:
       DIR: ${{ github.workspace }}/../archive  # runner context is not allowed in job env
@@ -59,7 +61,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin"
           install -m 0755 "$work/rclone-v${RC_VER}-linux-amd64/rclone" "$RUNNER_TEMP/bin/rclone"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/bin/rclone" version | head -n 1
+          "$RUNNER_TEMP/bin/rclone" version | sed -n 1p
 
       - name: Configure rclone
         shell: bash
@@ -104,7 +106,7 @@ jobs:
           done
           echo "Restored $(find "$DIR/state" -type f | wc -l) state files and $(find "$DIR/meta" -type f | wc -l) meta files."
 
-      # a failing product turns the job red (failure mail) but never blocks the other products or the upload
+      # a failing product turns the job red but never blocks the other products or the upload
       - name: Collect WarnMOS
         if: ${{ !cancelled() && steps.restore.outcome == 'success' }}
         shell: bash

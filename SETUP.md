@@ -120,7 +120,7 @@ and starts every archive workflow here through the API when it is idle and its l
 
 1. GitHub, Settings, Developer settings, Fine-grained personal access tokens, Generate new token. Resource owner: you;
    repository access: only `weather-archive`; permission **Actions: Read and write** (nothing else). Choose an
-   expiry (put a reminder in your calendar; an expired token turns the dispatcher red).
+   expiry (put a reminder in your calendar; an expired token turns the dispatcher red every 6 hours, with a mail).
 2. In Forgejo, repository, Settings, Actions, Secrets: add `GH_ARCHIVE_DISPATCH_TOKEN` with the token.
 3. Run the workflow **Archive dispatcher** once by hand and check the log.
 
@@ -141,7 +141,7 @@ rclone lsf gdrive:WeatherArchive/ens-grib/data --recursive
 | `Actions variable RCLONE_REMOTE is missing` | Step 5 |
 | `rclone copy of state/ failed` / `couldn't list` / `invalid_grant` | The token expired or the remote is wrong. Run `rclone config reconnect gdrive:` on your PC, then repeat step 6 with the new file contents. |
 | `directory not found` in restore | Normal on the first run. Other exit codes are real errors. |
-| Scheduled runs stopped | Enable the five workflows in the Actions tab (Keepalive does this weekly). |
+| Scheduled runs stopped | Enable the workflows in the Actions tab (Keepalive does this weekly). |
 
 ## Optional: the private benchmark (not part of this repository)
 

@@ -4,7 +4,8 @@ name: Archive health check
 # stale or missing ensemble GRIB runs, incomplete or empty files, missing stations in the daily ens-archive and
 # MOSMIX files, product folders that stopped growing, a collapsed daily data volume. Warnings (for example a partial
 # run that was written on purpose) show up in the job summary only. Lists the Drive with `rclone lsjson`, never
-# downloads data. See tool/road_ice_bench/archive_health.py for the checks and thresholds.
+# downloads archive data. A problem alarms once (still open after 24 h: again); what was reported is kept in
+# health/alerted.json on the Drive. This is the only workflow here that is meant to send failure mails. See tool/road_ice_bench/archive_health.py for the checks and thresholds.
 # Needs the secret RCLONE_CONF and the variable RCLONE_REMOTE (see SETUP.md).
 # Scheduled workflows only run from the default branch.
 
@@ -46,7 +47,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin"
           install -m 0755 "$work/rclone-v${RC_VER}-linux-amd64/rclone" "$RUNNER_TEMP/bin/rclone"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/bin/rclone" version | head -n 1
+          "$RUNNER_TEMP/bin/rclone" version | sed -n 1p
 
       - name: Configure rclone
         shell: bash
@@ -67,7 +68,7 @@ jobs:
           chmod 600 "$RUNNER_TEMP/rclone.conf"
           export RCLONE_CONFIG="$RUNNER_TEMP/rclone.conf"  # this step; GITHUB_ENV only reaches later steps
           echo "RCLONE_CONFIG=$RCLONE_CONFIG" >> "$GITHUB_ENV"
-          rclone mkdir "$RCLONE_BASE"
+          rclone mkdir "$RCLONE_BASE" --retries 5 --retries-sleep 30s
           echo "rclone remote $RCLONE_BASE reachable"
 
       - name: Check the archive

@@ -5,7 +5,8 @@ name: DWD GeoServer archive
 # rasters (GeoTIFF as served), plus the NOAA SWPC Kp forecast. See tool/road_ice_bench/fetch_dwd_geo_archive.py.
 # One invocation polls for 50 min (storm cells and lightning every 5 min, Autowarn and ecwarn every 15 min), hourly cron.
 # state/ and meta/ are restored from Google Drive first, the new data is uploaded with rclone to $RCLONE_REMOTE/dwd-geo/.
-# A collector failure turns the job red (DWD server errors only after 3 h without a success); the upload still runs.
+# A collector failure turns the job red (DWD server errors only after 3 h without a success), not the run; the upload
+# still runs.
 # Needs the secret RCLONE_CONF and the variable RCLONE_REMOTE (see SETUP.md).
 # Scheduled workflows only run from the default branch.
 
@@ -25,6 +26,8 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
+    # a failed run is retried by the next one: no failure mail from here, archive-health.yml alarms on real gaps
+    continue-on-error: true
     timeout-minutes: 70
     env:
       DIR: ${{ github.workspace }}/../archive  # runner context is not allowed in job env
@@ -57,7 +60,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin"
           install -m 0755 "$work/rclone-v${RC_VER}-linux-amd64/rclone" "$RUNNER_TEMP/bin/rclone"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/bin/rclone" version | head -n 1
+          "$RUNNER_TEMP/bin/rclone" version | sed -n 1p
 
       - name: Configure rclone
         shell: bash

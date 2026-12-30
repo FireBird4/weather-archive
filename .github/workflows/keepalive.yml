@@ -24,8 +24,14 @@ jobs:
         run: |
           set -uo pipefail
           status=0
-          for wf in extra-archive.yml dwd-grib-archive.yml ens-grib-archive.yml ens-archive.yml road-archive.yml archive-health.yml; do
-            if gh api -X PUT "repos/$REPO/actions/workflows/$wf/enable" >/dev/null; then
+          for wf in extra-archive.yml dwd-grib-archive.yml dwd-geo-archive.yml ens-grib-archive.yml ens-archive.yml \
+              ens-more-archive.yml icon-eps-archive.yml ecmwf-eu-archive.yml road-archive.yml archive-health.yml; do
+            ok=0
+            for wait in 20 60 0; do
+              if gh api -X PUT "repos/$REPO/actions/workflows/$wf/enable" >/dev/null; then ok=1; break; fi
+              sleep "$wait"
+            done
+            if [ "$ok" = 1 ]; then
               echo "enabled $wf"
             else
               echo "::error::could not enable $wf"
